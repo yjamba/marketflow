@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // StorageOutputPort defines the output port for data persistence

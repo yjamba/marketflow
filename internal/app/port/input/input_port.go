@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // MarketDataUseCaseInputPort defines the input port for market data use cases

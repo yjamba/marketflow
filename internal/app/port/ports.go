@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // PrimaryPort defines the primary port for the application

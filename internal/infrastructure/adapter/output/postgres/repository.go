@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"time"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // MarketDataRepository is a PostgreSQL implementation of the storage port

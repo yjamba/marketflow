@@ -4,7 +4,7 @@ import (
 	"context"
 	"sync"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // DataGenerator implements the data generator port for synthetic market data

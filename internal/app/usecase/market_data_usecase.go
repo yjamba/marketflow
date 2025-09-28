@@ -7,7 +7,7 @@ import (
 
 	"marketflow/internal/app/port/input"
 	"marketflow/internal/app/port/output"
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // MarketDataUseCase implements the market data use cases

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 
 	"github.com/go-redis/redis/v8"
 )

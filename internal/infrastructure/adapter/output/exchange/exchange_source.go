@@ -4,7 +4,7 @@ import (
 	"context"
 	"net"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // ExchangeSource implements the market data source port for a live exchange
