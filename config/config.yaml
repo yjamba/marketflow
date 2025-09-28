@@ -1,0 +1,52 @@
+server:
+  port: 8080
+  readTimeout: 5s
+  writeTimeout: 10s
+  idleTimeout: 120s
+
+database:
+  host: localhost
+  port: 5432
+  user: postgres
+  password: postgres
+  database: marketflow
+  sslMode: disable
+  maxOpenConns: 25
+  maxIdleConns: 10
+
+redis:
+  host: localhost
+  port: 6379
+  password: ""
+  db: 0
+
+exchanges:
+  - name: exchange1
+    host: localhost
+    port: 40101
+  - name: exchange2
+    host: localhost
+    port: 40102
+  - name: exchange3
+    host: localhost
+    port: 40103
+
+generator:
+  updateInterval: 500ms
+  volatility: 0.005
+
+app:
+  batchSize: 100
+  batchInterval: 5s
+  workersPerExchange: 5
+  cacheExpiration: 1h
+  defaultPeriod: 5m
+  symbols:
+    - BTCUSDT
+    - DOGEUSDT
+    - TONUSDT
+    - SOLUSDT
+    - ETHUSDT
+
+logLevel: info
+defaultMode: live
