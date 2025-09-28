@@ -2,31 +2,84 @@
 
 MarketFlow is a system designed to process market data in real-time and offer a RESTful API for accessing price updates and statistics. The application follows a hexagonal architecture for clean separation of concerns and improved maintainability.
 
-## Architecture
+## Project Structure
 
-The project is structured following hexagonal architecture principles:
+The project follows a hexagonal architecture pattern with clear separation of concerns:
 
-### Domain Layer
-- Core business entities and logic (`internal/domain/model`)
-- Domain services (`internal/domain/service`)
+```
+marketflow/
+├── cmd/                     # Application entry points
+│   ├── api/                 # Main API server entry point
+│   └── generator/           # Test data generator entry point
+├── config/                  # Configuration files and definitions
+│   ├── config.go            # Configuration structures and loading
+│   └── config.yaml          # Sample YAML configuration
+└── internal/                # Private application code
+   ├── adapter/             # Primary/driving adapters (UI layer)
+   │   └── web/             # Web controllers and REST handlers
+   ├── app/                 # Application layer
+   │   ├── port/            # Port definitions (interfaces)
+   │   │   ├── input/       # Input port interfaces
+   │   │   └── output/      # Output port interfaces
+   │   └── usecase/         # Use case implementations
+   ├── domain/              # Domain layer (business logic)
+   │   ├── model/           # Domain models and entities
+   │   └── service/         # Domain services
+   └── infrastructure/      # Secondary/driven adapters (persistence, external services)
+       └── adapter/         # Infrastructure adapters implementation
+           ├── input/       # Input adapters (driving the application)
+           │   └── http/    # HTTP/REST adapters
+           └── output/      # Output adapters (driven by the application)
+               ├── exchange/   # Exchange data source adapter
+               ├── generator/  # Test data generator adapter
+               ├── postgres/   # PostgreSQL repository adapter
+               └── redis/      # Redis cache adapter
+```
 
-### Application Layer
-- Use cases that implement business logic (`internal/app/usecase`)
-- Port interfaces (`internal/app/port`)
+### Architecture Layers Breakdown
 
-### Infrastructure Layer
-- Adapters for external interactions:
-  - Input adapters: HTTP server (`internal/infrastructure/adapter/input/http`)
-  - Output adapters: 
-    - PostgreSQL repository (`internal/infrastructure/adapter/output/postgres`)
-    - Redis cache (`internal/infrastructure/adapter/output/redis`)
-    - Exchange data source (`internal/infrastructure/adapter/output/exchange`)
-    - Test data generator (`internal/infrastructure/adapter/output/testgen`)
+#### Domain Layer (`internal/domain/`)
+- **Purpose**: Contains the core business logic and entities independent of external concerns
+- **model/**: Domain entities representing the core business concepts
+  - Market data structures, price models, exchange models
+  - Business rules and validations
+- **service/**: Domain-specific logic and business rules
+  - Market service interfaces and business operations
+  - Pure business logic without external dependencies
 
-### Utility Packages
-- Concurrency patterns (`pkg/concurrency`)
-- Logging (`pkg/logger`)
-- Configuration (`pkg/config`)
+#### Application Layer (`internal/app/`)
+- **Purpose**: Orchestrates the flow of data between the domain and adapters
+- **port/**: Defines interfaces for communication between layers
+  - **input/**: Inbound interfaces used by primary/driving adapters to call the application
+  - **output/**: Outbound interfaces implemented by secondary/driven adapters
+- **usecase/**: Implements application use cases
+  - Coordinates between domain objects and ports
+  - Implements business workflows and transactions
+  - Contains concurrency patterns (Worker Pool, Fan-in, Fan-out)
+
+#### Adapter Layer (`internal/adapter/ and internal/infrastructure/adapter/`)
+- **Purpose**: Converts between the application's interface and external systems
+- **Primary/Input Adapters** (`internal/adapter/web/`):
+  - HTTP controllers, REST API endpoints
+  - Request/response handling and validation
+- **Secondary/Output Adapters** (`internal/infrastructure/adapter/output/`):
+  - **postgres/**: PostgreSQL data persistence implementation
+  - **redis/**: Redis caching implementation
+  - **exchange/**: Live exchange data source implementation
+  - **generator/**: Test data generation implementation
+
+#### Entry Points (`cmd/`)
+- **Purpose**: Application bootstrap and configuration
+- **api/**: Main API server executable
+- **generator/**: Test data generator executable
+
+#### Configuration (`config/`)
+- **Purpose**: Application configuration management
+- Configuration structures, loading, and default values
+
+#### Shared Libraries (`pkg/`)
+- **Purpose**: Reusable components that could be used by other applications
+- **concurrency/**: Reusable concurrency pattern implementations
 
 ## Operation Modes
 
@@ -114,8 +167,24 @@ go run cmd/testgenerator/main.go
 
 The application implements the following concurrency patterns:
 
-1. **Fan-in**: Aggregating multiple market data streams into a single channel
+1. **Fan-in**: Aggregating multiple market data streams into a single channel for centralized processing
+   - Located in: `internal/app/usecase/market_data_usecase.go` (FanIn struct)
+   - Purpose: Combines data from multiple exchanges into a single processing pipeline
+
 2. **Fan-out**: Distributing incoming data updates to multiple workers
+   - Located in: `internal/app/usecase/market_data_usecase.go` (FanOut struct)
+   - Purpose: Spreads processing load across multiple workers for parallel execution
+
 3. **Worker Pool**: Managing a set of workers for processing live updates
+   - Located in: `internal/app/usecase/market_data_usecase.go` (WorkerPool struct)
+   - Purpose: Efficiently processes data with a fixed number of workers to prevent resource exhaustion
+
 4. **Generator**: Producing synthetic market data for Test Mode
+   - Located in: `internal/infrastructure/adapter/output/generator/data_generator.go`
+   - Purpose: Creates realistic market data for testing without requiring external exchanges
+
 5. **Batching**: Collecting updates for efficient database writes
+   - Located in: `internal/infrastructure/adapter/output/postgres/repository.go`
+   - Purpose: Improves performance by reducing database write operations through batching
+
+These patterns work together to ensure efficient data processing, fault tolerance, and scalability within the application.
