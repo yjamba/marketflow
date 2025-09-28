@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"marketflow/internal/domain/model"
+	"marketflow/internal/core/model"
 )
 
 // MarketService defines the domain service for market data operations
