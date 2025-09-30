@@ -12,6 +12,14 @@ This document outlines the implementation plan for the MarketFlow project, break
   - [ ] Implement basic reconnection logic
   - [ ] Test with Docker container
 
+### Keneke's
+  - [ ] config.LoadConfig() function in config.go
+  - [ ] Replacing Gorilla Mux with standard net/http?
+  - [ ] Converting the YAML config to JSON or another standard library solution?
+  - [ ] Basic HTTP server setup in main.go
+  - [ ] Simple health check endpoint
+  - [ ] Basic logging setup
+
 ## Phase 2: Concurrency Pattern Foundation
 
 - [ ] **Study and Design Concurrency Patterns**
