@@ -2,34 +2,134 @@ package http
 
 import (
 	"net/http"
+	"strings"
 	"time"
 
 	"marketflow/internal/app/port/input"
-
-	"github.com/gorilla/mux"
 )
 
 // MarketDataHTTPAdapter adapts the HTTP interface to the application layer
 type MarketDataHTTPAdapter struct {
 	useCase input.MarketDataUseCaseInputPort
-	router  *mux.Router
+	mux     *http.ServeMux
 }
 
 // NewMarketDataHTTPAdapter creates a new HTTP adapter
 func NewMarketDataHTTPAdapter(useCase input.MarketDataUseCaseInputPort) *MarketDataHTTPAdapter {
-	// Implementation omitted per request
-	return nil
+	adapter := &MarketDataHTTPAdapter{
+		useCase: useCase,
+		mux:     http.NewServeMux(),
+	}
+	adapter.SetupRoutes()
+	return adapter
 }
 
 // SetupRoutes sets up the HTTP routes
 func (a *MarketDataHTTPAdapter) SetupRoutes() {
-	// Implementation omitted per request
+	// Health check endpoint
+	a.mux.HandleFunc("/health", a.handleHealth)
+	
+	// Latest price endpoints
+	a.mux.HandleFunc("/api/v1/latest/", a.routeLatestPrice)
+	
+	// Highest price endpoints
+	a.mux.HandleFunc("/api/v1/highest/", a.routeHighestPrice)
+	
+	// Lowest price endpoints
+	a.mux.HandleFunc("/api/v1/lowest/", a.routeLowestPrice)
+	
+	// Average price endpoints
+	a.mux.HandleFunc("/api/v1/average/", a.routeAveragePrice)
+	
+	// Mode switching endpoints
+	a.mux.HandleFunc("/api/v1/mode/live", a.handleSwitchToLiveMode)
+	a.mux.HandleFunc("/api/v1/mode/test", a.handleSwitchToTestMode)
 }
 
 // GetRouter returns the configured router
 func (a *MarketDataHTTPAdapter) GetRouter() http.Handler {
-	// Implementation omitted per request
-	return nil
+	return a.mux
+}
+
+// routeLatestPrice routes latest price requests based on URL path
+func (a *MarketDataHTTPAdapter) routeLatestPrice(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, "/api/v1/latest/")
+	if path == "" {
+		a.handleLatestPrice(w, r)
+		return
+	}
+	
+	// Check if it's a symbol request (/api/v1/latest/{symbol})
+	if !strings.Contains(path, "/") {
+		a.handleLatestPrice(w, r)
+		return
+	}
+	
+	// Check if it's an exchange-specific request (/api/v1/latest/{symbol}/{exchange})
+	a.handleLatestPriceFromExchange(w, r)
+}
+
+// routeHighestPrice routes highest price requests based on URL path
+func (a *MarketDataHTTPAdapter) routeHighestPrice(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, "/api/v1/highest/")
+	if path == "" {
+		a.handleHighestPrice(w, r)
+		return
+	}
+	
+	if !strings.Contains(path, "/") {
+		a.handleHighestPrice(w, r)
+		return
+	}
+	
+	a.handleHighestPriceFromExchange(w, r)
+}
+
+// routeLowestPrice routes lowest price requests based on URL path
+func (a *MarketDataHTTPAdapter) routeLowestPrice(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, "/api/v1/lowest/")
+	if path == "" {
+		a.handleLowestPrice(w, r)
+		return
+	}
+	
+	if !strings.Contains(path, "/") {
+		a.handleLowestPrice(w, r)
+		return
+	}
+	
+	a.handleLowestPriceFromExchange(w, r)
+}
+
+// routeAveragePrice routes average price requests based on URL path
+func (a *MarketDataHTTPAdapter) routeAveragePrice(w http.ResponseWriter, r *http.Request) {
+	path := strings.TrimPrefix(r.URL.Path, "/api/v1/average/")
+	if path == "" {
+		a.handleAveragePrice(w, r)
+		return
+	}
+	
+	if !strings.Contains(path, "/") {
+		a.handleAveragePrice(w, r)
+		return
+	}
+	
+	a.handleAveragePriceFromExchange(w, r)
+}
+
+// extractPathParams extracts symbol and exchange from URL path
+func (a *MarketDataHTTPAdapter) extractPathParams(r *http.Request, prefix string) (symbol, exchange string) {
+	path := strings.TrimPrefix(r.URL.Path, prefix)
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	
+	if len(parts) >= 1 && parts[0] != "" {
+		symbol = parts[0]
+	}
+	if len(parts) >= 2 && parts[1] != "" {
+		exchange = parts[1]
+	}
+	
+	return symbol, exchange
 }
 
 // handleLatestPrice handles the latest price endpoint
