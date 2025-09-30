@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: marketflow
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts/postgres:/docker-entrypoint-initdb.d
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis cache
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # MarketFlow API
+  marketflow:
+    build: .
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      - DATABASE_HOST=postgres
+      - DATABASE_PORT=5432
+      - DATABASE_USER=postgres
+      - DATABASE_PASSWORD=postgres
+      - DATABASE_NAME=marketflow
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./config:/root/config
+    restart: unless-stopped
+
+  # Exchange emulator 1
+  exchange1:
+    image: exchange1-amd64:latest  # Replace with actual image name
+    ports:
+      - "40101:40101"
+    restart: unless-stopped
+    profiles:
+      - live
+
+  # Exchange emulator 2
+  exchange2:
+    image: exchange2-amd64:latest  # Replace with actual image name
+    ports:
+      - "40102:40102"
+    restart: unless-stopped
+    profiles:
+      - live
+
+  # Exchange emulator 3
+  exchange3:
+    image: exchange3-amd64:latest  # Replace with actual image name
+    ports:
+      - "40103:40103"
+    restart: unless-stopped
+    profiles:
+      - live
+
+volumes:
+  postgres_data:
+  redis_data:
