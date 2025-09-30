@@ -2,6 +2,18 @@
 
 This document outlines the implementation plan for the MarketFlow project, breaking down the work into manageable phases.
 
+# Jamba's
+
+# Keneke's
+  - [x] config.LoadConfig() function in config.go 
+  - [x] Replacing Gorilla Mux with standard net/http  
+  - [x] YAML config to standard library solution (JSON) 
+  - [ ] Server initialization pending
+  - [ ] Logging setup pending
+  - [ ] Basic HTTP server setup in main.go
+  - [ ] Simple health check endpoint
+  - [ ] Basic logging setup
+
 ## Phase 1: Core Data Acquisition
 
 - [ ] **Implement Single Exchange Data Source**
@@ -11,16 +23,6 @@ This document outlines the implementation plan for the MarketFlow project, break
   - [ ] Create simple logging for received data
   - [ ] Implement basic reconnection logic
   - [ ] Test with Docker container
-
-### Keneke's
-  - [x] config.LoadConfig() function in config.go
-  - [x] Replacing Gorilla Mux with standard net/http
-  - [ ] Server initialization pending
-  - [ ] Logging setup pending
-  - [ ] Converting the YAML config to JSON or another standard library solution?
-  - [ ] Basic HTTP server setup in main.go
-  - [ ] Simple health check endpoint
-  - [ ] Basic logging setup
 
 ## Phase 2: Concurrency Pattern Foundation
 

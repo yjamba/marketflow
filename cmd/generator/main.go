@@ -15,7 +15,7 @@ func main() {
 	// Parse command-line flags
 	port := flag.Int("port", 40101, "Port number to listen on")
 	exchange := flag.String("exchange", "test-exchange", "Exchange name")
-	configPath := flag.String("config", "./config/config.yaml", "Path to config file")
+	configPath := flag.String("config", "./config/config.json", "Path to config file")
 	help := flag.Bool("help", false, "Show help")
 	flag.Parse()
 

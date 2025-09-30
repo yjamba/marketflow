@@ -1,74 +1,95 @@
 package config
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"time"
-
-	"gopkg.in/yaml.v3"
 )
+
+// Duration is a custom type that can unmarshal duration strings
+type Duration time.Duration
+
+// UnmarshalJSON implements json.Unmarshaler
+func (d *Duration) UnmarshalJSON(data []byte) error {
+	var s string
+	if err := json.Unmarshal(data, &s); err != nil {
+		return err
+	}
+	duration, err := time.ParseDuration(s)
+	if err != nil {
+		return err
+	}
+	*d = Duration(duration)
+	return nil
+}
+
+// MarshalJSON implements json.Marshaler
+func (d Duration) MarshalJSON() ([]byte, error) {
+	return json.Marshal(time.Duration(d).String())
+}
 
 // Config represents the application configuration
 type Config struct {
-	Server      ServerConfig     `yaml:"server"`
-	Database    DatabaseConfig   `yaml:"database"`
-	Redis       RedisConfig      `yaml:"redis"`
-	Exchanges   []ExchangeConfig `yaml:"exchanges"`
-	Generator   GeneratorConfig  `yaml:"generator"`
-	App         AppConfig        `yaml:"app"`
-	LogLevel    string           `yaml:"logLevel"`
-	DefaultMode string           `yaml:"defaultMode"`
+	Server      ServerConfig     `json:"server"`
+	Database    DatabaseConfig   `json:"database"`
+	Redis       RedisConfig      `json:"redis"`
+	Exchanges   []ExchangeConfig `json:"exchanges"`
+	Generator   GeneratorConfig  `json:"generator"`
+	App         AppConfig        `json:"app"`
+	LogLevel    string           `json:"logLevel"`
+	DefaultMode string           `json:"defaultMode"`
 }
 
 // ServerConfig represents the server configuration
 type ServerConfig struct {
-	Port         int           `yaml:"port"`
-	ReadTimeout  time.Duration `yaml:"readTimeout"`
-	WriteTimeout time.Duration `yaml:"writeTimeout"`
-	IdleTimeout  time.Duration `yaml:"idleTimeout"`
+	Port         int      `json:"port"`
+	ReadTimeout  Duration `json:"readTimeout"`
+	WriteTimeout Duration `json:"writeTimeout"`
+	IdleTimeout  Duration `json:"idleTimeout"`
 }
 
 // DatabaseConfig represents the database configuration
 type DatabaseConfig struct {
-	Host         string `yaml:"host"`
-	Port         int    `yaml:"port"`
-	User         string `yaml:"user"`
-	Password     string `yaml:"password"`
-	Database     string `yaml:"database"`
-	SSLMode      string `yaml:"sslMode"`
-	MaxOpenConns int    `yaml:"maxOpenConns"`
-	MaxIdleConns int    `yaml:"maxIdleConns"`
+	Host         string `json:"host"`
+	Port         int    `json:"port"`
+	User         string `json:"user"`
+	Password     string `json:"password"`
+	Database     string `json:"database"`
+	SSLMode      string `json:"sslMode"`
+	MaxOpenConns int    `json:"maxOpenConns"`
+	MaxIdleConns int    `json:"maxIdleConns"`
 }
 
 // RedisConfig represents the Redis configuration
 type RedisConfig struct {
-	Host     string `yaml:"host"`
-	Port     int    `yaml:"port"`
-	Password string `yaml:"password"`
-	DB       int    `yaml:"db"`
+	Host     string `json:"host"`
+	Port     int    `json:"port"`
+	Password string `json:"password"`
+	DB       int    `json:"db"`
 }
 
 // ExchangeConfig represents the exchange configuration
 type ExchangeConfig struct {
-	Name string `yaml:"name"`
-	Host string `yaml:"host"`
-	Port int    `yaml:"port"`
+	Name string `json:"name"`
+	Host string `json:"host"`
+	Port int    `json:"port"`
 }
 
 // GeneratorConfig represents the generator configuration
 type GeneratorConfig struct {
-	UpdateInterval time.Duration `yaml:"updateInterval"`
-	Volatility     float64       `yaml:"volatility"`
+	UpdateInterval Duration `json:"updateInterval"`
+	Volatility     float64  `json:"volatility"`
 }
 
 // AppConfig represents the application-specific configuration
 type AppConfig struct {
-	BatchSize          int           `yaml:"batchSize"`
-	BatchInterval      time.Duration `yaml:"batchInterval"`
-	WorkersPerExchange int           `yaml:"workersPerExchange"`
-	CacheExpiration    time.Duration `yaml:"cacheExpiration"`
-	DefaultPeriod      time.Duration `yaml:"defaultPeriod"`
-	Symbols            []string      `yaml:"symbols"`
+	BatchSize          int      `json:"batchSize"`
+	BatchInterval      Duration `json:"batchInterval"`
+	WorkersPerExchange int      `json:"workersPerExchange"`
+	CacheExpiration    Duration `json:"cacheExpiration"`
+	DefaultPeriod      Duration `json:"defaultPeriod"`
+	Symbols            []string `json:"symbols"`
 }
 
 // LoadConfig loads the configuration from a file
@@ -84,9 +105,9 @@ func LoadConfig(path string) (*Config, error) {
 		return nil, fmt.Errorf("failed to read config file: %w", err)
 	}
 
-	// Parse YAML
+	// Parse JSON
 	var config Config
-	if err := yaml.Unmarshal(data, &config); err != nil {
+	if err := json.Unmarshal(data, &config); err != nil {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
 
@@ -103,9 +124,9 @@ func DefaultConfig() *Config {
 	return &Config{
 		Server: ServerConfig{
 			Port:         8080,
-			ReadTimeout:  5 * time.Second,
-			WriteTimeout: 10 * time.Second,
-			IdleTimeout:  120 * time.Second,
+			ReadTimeout:  Duration(5 * time.Second),
+			WriteTimeout: Duration(10 * time.Second),
+			IdleTimeout:  Duration(120 * time.Second),
 		},
 		Database: DatabaseConfig{
 			Host:         "localhost",
@@ -129,15 +150,15 @@ func DefaultConfig() *Config {
 			{Name: "exchange3", Host: "localhost", Port: 40103},
 		},
 		Generator: GeneratorConfig{
-			UpdateInterval: 500 * time.Millisecond,
+			UpdateInterval: Duration(500 * time.Millisecond),
 			Volatility:     0.005,
 		},
 		App: AppConfig{
 			BatchSize:          100,
-			BatchInterval:      5 * time.Second,
+			BatchInterval:      Duration(5 * time.Second),
 			WorkersPerExchange: 5,
-			CacheExpiration:    1 * time.Hour,
-			DefaultPeriod:      5 * time.Minute,
+			CacheExpiration:    Duration(1 * time.Hour),
+			DefaultPeriod:      Duration(5 * time.Minute),
 			Symbols:            []string{"BTCUSDT", "DOGEUSDT", "TONUSDT", "SOLUSDT", "ETHUSDT"},
 		},
 		LogLevel:    "info",
