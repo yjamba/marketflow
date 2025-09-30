@@ -15,7 +15,7 @@ func main() {
 	// Parse command-line flags
 	port := flag.Int("port", 0, "Port number")
 	help := flag.Bool("help", false, "Show help")
-	configPath := flag.String("config", "./config/config.yaml", "Path to config file")
+	configPath := flag.String("config", "./config/config.json", "Path to config file")
 	flag.Parse()
 
 	// Show help if requested
