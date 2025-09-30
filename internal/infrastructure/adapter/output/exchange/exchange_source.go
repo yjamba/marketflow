@@ -1,10 +1,11 @@
 package exchange
 
 import (
+	"bufio"
 	"context"
-	"net"
-
 	"marketflow/internal/core/model"
+	"net"
+	"strconv"
 )
 
 // ExchangeSource implements the market data source port for a live exchange
@@ -25,7 +26,14 @@ func NewExchangeSource(name, host string, port int) *ExchangeSource {
 
 // Connect establishes a connection to the market data source
 func (e *ExchangeSource) Connect(ctx context.Context) error {
-	// Implementation omitted per request
+	addr := net.JoinHostPort(e.host, strconv.Itoa(e.port))
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		return err
+	}
+	e.conn = conn
+	e.connected = true
+	go e.startReading(ctx)
 	return nil
 }
 
@@ -49,7 +57,19 @@ func (e *ExchangeSource) Subscribe(ctx context.Context) (<-chan *model.PriceUpda
 
 // startReading starts reading data from the connection
 func (e *ExchangeSource) startReading(ctx context.Context) {
-	// Implementation omitted per request
+	scanner := bufio.NewScanner(e.conn)
+	for scanner.Scan() {
+		line := scanner.Text()
+		update, err := e.parseUpdate(line)
+		if err != nil {
+			continue
+		}
+		select {
+		case e.outChan <- update:
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 // parseUpdate parses a price update from the raw data
