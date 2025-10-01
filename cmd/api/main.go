@@ -9,6 +9,8 @@ import (
 	"os"
 
 	"marketflow/config"
+	"marketflow/internal/core/model"
+	"marketflow/internal/infrastructure/adapter/output/exchange"
 )
 
 func main() {
@@ -86,8 +88,21 @@ type App struct {
 
 // initializeApp initializes the application
 func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
-	// Implementation omitted per request
-	return nil, nil
+	updates := make(chan *model.PriceUpdate, 100)
+	ex1 := exchange.NewExchangeSource("exchange1", "127.0.0.1", 40101, updates)
+	ex2 := exchange.NewExchangeSource("exchange2", "127.0.0.1", 40102, updates)
+	ex3 := exchange.NewExchangeSource("exchange3", "127.0.0.1", 40103, updates)
+
+	for _, ex := range []*exchange.ExchangeSource{ex1, ex2, ex3} {
+		if err := ex.Connect(ctx); err != nil {
+			return nil, fmt.Errorf("failed to connect to %s: %w", ex.Name, err)
+		}
+	}
+	srv := &http.Server{
+		Addr: fmt.Sprintf(":%d", cfg.Server.Port),
+		// Handler: setup your HTTP handlers here
+	}
+	return &App{server: srv}, nil
 }
 
 // Start starts the application
