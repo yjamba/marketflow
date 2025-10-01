@@ -1,15 +1,19 @@
 package exchange
 
 import (
+	"bufio"
 	"context"
-	"net"
-
+	"encoding/json"
+	"errors"
 	"marketflow/internal/core/model"
+	"net"
+	"strconv"
+	"time"
 )
 
 // ExchangeSource implements the market data source port for a live exchange
 type ExchangeSource struct {
-	name      string
+	Name      string
 	host      string
 	port      int
 	conn      net.Conn
@@ -18,14 +22,25 @@ type ExchangeSource struct {
 }
 
 // NewExchangeSource creates a new exchange data source
-func NewExchangeSource(name, host string, port int) *ExchangeSource {
-	// Implementation omitted per request
-	return nil
+func NewExchangeSource(name, host string, port int, out chan *model.PriceUpdate) *ExchangeSource {
+	return &ExchangeSource{
+		Name:    name,
+		host:    host,
+		port:    port,
+		outChan: out,
+	}
 }
 
 // Connect establishes a connection to the market data source
 func (e *ExchangeSource) Connect(ctx context.Context) error {
-	// Implementation omitted per request
+	addr := net.JoinHostPort(e.host, strconv.Itoa(e.port))
+	conn, err := net.Dial("tcp", addr)
+	if err != nil {
+		return err
+	}
+	e.conn = conn
+	e.connected = true
+	go e.startReading(ctx)
 	return nil
 }
 
@@ -49,13 +64,42 @@ func (e *ExchangeSource) Subscribe(ctx context.Context) (<-chan *model.PriceUpda
 
 // startReading starts reading data from the connection
 func (e *ExchangeSource) startReading(ctx context.Context) {
-	// Implementation omitted per request
+	scanner := bufio.NewScanner(e.conn)
+	for scanner.Scan() {
+		line := scanner.Text()
+		update, err := e.parseUpdate(line)
+		if err != nil {
+			continue
+		}
+		select {
+		case e.outChan <- update:
+		case <-ctx.Done():
+			return
+		}
+	}
 }
 
 // parseUpdate parses a price update from the raw data
 func (e *ExchangeSource) parseUpdate(data string) (*model.PriceUpdate, error) {
-	// Implementation omitted per request
-	return nil, nil
+	var raw struct {
+		Symbol    string  `json:"symbol"`
+		Price     float64 `json:"price"`
+		Timestamp int64   `json:"timestamp"`
+	}
+	if err := json.Unmarshal([]byte(data), &raw); err != nil {
+		return nil, err
+	}
+	if raw.Symbol == "" || raw.Price <= 0 || raw.Timestamp <= 0 {
+		return nil, errors.New("invalid data")
+	}
+	tm := time.UnixMilli(raw.Timestamp)
+	update := &model.PriceUpdate{
+		Symbol:    raw.Symbol,
+		Exchange:  e.Name,
+		Price:     raw.Price,
+		Timestamp: tm,
+	}
+	return update, nil
 }
 
 // reconnectWithBackoff attempts to reconnect with exponential backoff

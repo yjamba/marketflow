@@ -19,7 +19,7 @@ This document outlines the implementation plan for the MarketFlow project, break
 ## Phase 1: Core Data Acquisition
 
 - [ ] **Implement Single Exchange Data Source**
-  - [ ] Create TCP connection to exchange1 (port 40101)
+  - [x] Create TCP connection to exchange1 (port 40101)
   - [ ] Implement basic data parsing for price updates
   - [ ] Add connection status monitoring and error handling
   - [ ] Create simple logging for received data
