@@ -100,7 +100,6 @@ type App struct {
 	server *http.Server
 }
 
-// initializeApp initializes the application
 func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 	updates := make(chan *model.PriceUpdate, 100)
 	ex1 := exchange.NewExchangeSource("exchange1", "127.0.0.1", 40101, updates)
@@ -112,29 +111,25 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 			return nil, fmt.Errorf("failed to connect to %s: %w", ex.Name, err)
 		}
 	}
-	srv := &http.Server{
-		Addr: fmt.Sprintf(":%d", cfg.Server.Port),
-		// Handler: setup your HTTP handlers here
-	}
-	return &App{server: srv}, nil
-	// Create HTTP handler (placeholder for now - will be connected to real handlers later)
+
+	// Создаём HTTP mux
 	mux := http.NewServeMux()
-	
-	// Add a basic health check endpoint
+
+	// health endpoint
 	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"status":"healthy","service":"marketflow"}`))
 	})
-	
-	// Add a placeholder API endpoint
+
+	// placeholder API endpoint
 	mux.HandleFunc("/api/v1/", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		w.Write([]byte(`{"message":"MarketFlow API","version":"1.0"}`))
 	})
 
-	// Create HTTP server
+	// Создаём HTTP server
 	server := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),
 		Handler:      mux,
@@ -143,9 +138,7 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		IdleTimeout:  time.Duration(cfg.Server.IdleTimeout),
 	}
 
-	app := &App{
-		server: server,
-	}
+	app := &App{server: server}
 
 	slog.Info("Application initialized successfully",
 		"port", cfg.Server.Port,
@@ -158,22 +151,22 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 // Start starts the application
 func (a *App) Start() error {
 	slog.Info("Starting HTTP server", "address", a.server.Addr)
-	
+
 	if err := a.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		return fmt.Errorf("server error: %w", err)
 	}
-	
+
 	return nil
 }
 
 // Stop stops the application
 func (a *App) Stop(ctx context.Context) error {
 	slog.Info("Shutting down server gracefully...")
-	
+
 	if err := a.server.Shutdown(ctx); err != nil {
 		return fmt.Errorf("server shutdown error: %w", err)
 	}
-	
+
 	slog.Info("Server stopped successfully")
 	return nil
 }
@@ -186,14 +179,14 @@ func setupGracefulShutdown(ctx context.Context, cancel context.CancelFunc, app *
 	go func() {
 		<-sigChan
 		slog.Info("Received shutdown signal")
-		
+
 		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer shutdownCancel()
-		
+
 		if err := app.Stop(shutdownCtx); err != nil {
 			slog.Error("Error during shutdown", "error", err)
 		}
-		
+
 		cancel()
 	}()
 }
