@@ -7,43 +7,40 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"marketflow/config"
 )
 
 func main() {
-	// Parse command-line flags
 	port := flag.Int("port", 0, "Port number")
 	help := flag.Bool("help", false, "Show help")
 	configPath := flag.String("config", "./config/config.json", "Path to config file")
 	flag.Parse()
 
-	// Show help if requested
 	if *help {
 		printUsage()
 		return
 	}
 
-	// Load configuration
 	cfg, err := config.LoadConfig(*configPath)
 	if err != nil {
 		slog.Error("Failed to load configuration", "error", err)
 		os.Exit(1)
 	}
 
-	// Override port if specified
 	if *port != 0 {
 		cfg.Server.Port = *port
 	}
 
-	// Setup logging
 	setupLogging(cfg.LogLevel)
 
 	// Create application context
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// Initialize dependencies and start the application
 	app, err := initializeApp(ctx, cfg)
 	if err != nil {
 		slog.Error("Failed to initialize application", "error", err)
@@ -75,34 +72,111 @@ Options:
 
 // setupLogging configures the logger
 func setupLogging(level string) {
-	// Implementation omitted per request
+	var logLevel slog.Level
+	switch level {
+	case "debug":
+		logLevel = slog.LevelDebug
+	case "info":
+		logLevel = slog.LevelInfo
+	case "warn":
+		logLevel = slog.LevelWarn
+	case "error":
+		logLevel = slog.LevelError
+	default:
+		logLevel = slog.LevelInfo
+	}
+
+	handler := slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{
+		Level: logLevel,
+	})
+	logger := slog.New(handler)
+	slog.SetDefault(logger)
 }
 
-// App represents the main application
+// App represents main application
 type App struct {
 	server *http.Server
-	// Other dependencies
 }
 
 // initializeApp initializes the application
 func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
-	// Implementation omitted per request
-	return nil, nil
+	// Create HTTP handler (placeholder for now - will be connected to real handlers later)
+	mux := http.NewServeMux()
+	
+	// Add a basic health check endpoint
+	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"healthy","service":"marketflow"}`))
+	})
+	
+	// Add a placeholder API endpoint
+	mux.HandleFunc("/api/v1/", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"message":"MarketFlow API","version":"1.0"}`))
+	})
+
+	// Create HTTP server
+	server := &http.Server{
+		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),
+		Handler:      mux,
+		ReadTimeout:  time.Duration(cfg.Server.ReadTimeout),
+		WriteTimeout: time.Duration(cfg.Server.WriteTimeout),
+		IdleTimeout:  time.Duration(cfg.Server.IdleTimeout),
+	}
+
+	app := &App{
+		server: server,
+	}
+
+	slog.Info("Application initialized successfully",
+		"port", cfg.Server.Port,
+		"readTimeout", cfg.Server.ReadTimeout,
+		"writeTimeout", cfg.Server.WriteTimeout)
+
+	return app, nil
 }
 
 // Start starts the application
 func (a *App) Start() error {
-	// Implementation omitted per request
+	slog.Info("Starting HTTP server", "address", a.server.Addr)
+	
+	if err := a.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+		return fmt.Errorf("server error: %w", err)
+	}
+	
 	return nil
 }
 
 // Stop stops the application
 func (a *App) Stop(ctx context.Context) error {
-	// Implementation omitted per request
+	slog.Info("Shutting down server gracefully...")
+	
+	if err := a.server.Shutdown(ctx); err != nil {
+		return fmt.Errorf("server shutdown error: %w", err)
+	}
+	
+	slog.Info("Server stopped successfully")
 	return nil
 }
 
 // setupGracefulShutdown sets up graceful shutdown
 func setupGracefulShutdown(ctx context.Context, cancel context.CancelFunc, app *App) {
-	// Implementation omitted per request
+	sigChan := make(chan os.Signal, 1)
+	signal.Notify(sigChan, os.Interrupt, syscall.SIGTERM)
+
+	go func() {
+		<-sigChan
+		slog.Info("Received shutdown signal")
+		
+		shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer shutdownCancel()
+		
+		if err := app.Stop(shutdownCtx); err != nil {
+			slog.Error("Error during shutdown", "error", err)
+		}
+		
+		cancel()
+	}()
 }
