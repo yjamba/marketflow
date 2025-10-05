@@ -93,6 +93,10 @@ func (e *ExchangeSource) startReading(ctx context.Context) {
 			return
 		}
 	}
+	e.connected = false
+	go func() {
+		_ = e.reconnectWithBackoff(ctx)
+	}()
 }
 
 // parseUpdate parses a price update from the raw data
@@ -120,6 +124,29 @@ func (e *ExchangeSource) parseUpdate(data string) (*model.PriceUpdate, error) {
 
 // reconnectWithBackoff attempts to reconnect with exponential backoff
 func (e *ExchangeSource) reconnectWithBackoff(ctx context.Context) error {
-	// Implementation omitted per request
-	return nil
+    backoff := time.Second
+
+    for {
+        // пытаемся подключиться
+        addr := net.JoinHostPort(e.host, strconv.Itoa(e.port))
+        conn, err := net.Dial("tcp", addr)
+        if err == nil {
+            e.conn = conn
+            e.connected = true
+            go e.startReading(ctx)
+            return nil
+        }
+
+        // ждём backoff
+        select {
+        case <-ctx.Done():
+            return ctx.Err()
+        case <-time.After(backoff):
+        }
+
+        // увеличиваем задержку до какого-то предела (например, 1 минута)
+        if backoff < time.Minute {
+            backoff *= 2
+        }
+    }
 }
