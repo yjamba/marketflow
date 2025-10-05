@@ -62,8 +62,39 @@ func (e *ExchangeSource) GetStatus(ctx context.Context) (*model.ExchangeStatus, 
 
 // Subscribe sets up a channel to receive price updates
 func (e *ExchangeSource) Subscribe(ctx context.Context) (<-chan *model.PriceUpdate, error) {
-	// Implementation omitted per request
-	return nil, nil
+	addr := net.JoinHostPort(e.host, strconv.Itoa(e.port))
+	conn, err := net.Dial("tcp", addr) // подключение к источнику данных
+	if err != nil {
+		return nil, err
+	}
+	out := make(chan *model.PriceUpdate)
+
+	go func() {
+
+		defer conn.Close()
+		defer close(out)
+
+		reader := bufio.NewReader(conn)
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			default:
+				line, err := reader.ReadBytes('\n')
+				if err != nil {
+					return
+				}
+				update, err := e.parseUpdate(string(line))
+				if err != nil {
+					continue
+				}
+
+				out <- update
+			}
+		}
+	}()
+
+	return out, nil
 }
 
 // startReading starts reading data from the connection
