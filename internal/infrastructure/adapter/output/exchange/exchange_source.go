@@ -52,8 +52,12 @@ func (e *ExchangeSource) Disconnect(ctx context.Context) error {
 
 // GetStatus returns the connection status of the market data source
 func (e *ExchangeSource) GetStatus(ctx context.Context) (*model.ExchangeStatus, error) {
-	// Implementation omitted per request
-	return nil, nil
+	status := &model.ExchangeStatus{
+		Name:      e.Name,
+		Connected: e.connected,
+		Port:      e.port,
+	}
+	return status, nil
 }
 
 // Subscribe sets up a channel to receive price updates

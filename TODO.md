@@ -20,7 +20,7 @@ This document outlines the implementation plan for the MarketFlow project, break
 
 - [ ] **Implement Single Exchange Data Source**
   - [x] Create TCP connection to exchange1 (port 40101)
-  - [ ] Implement basic data parsing for price updates
+  - [x] Implement basic data parsing for price updates
   - [ ] Add connection status monitoring and error handling
   - [ ] Create simple logging for received data
   - [ ] Implement basic reconnection logic
