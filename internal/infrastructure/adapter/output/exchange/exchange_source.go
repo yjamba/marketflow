@@ -19,6 +19,7 @@ type ExchangeSource struct {
 	conn      net.Conn
 	outChan   chan *model.PriceUpdate
 	connected bool
+	cancel    context.CancelFunc
 }
 
 // NewExchangeSource creates a new exchange data source
@@ -40,13 +41,22 @@ func (e *ExchangeSource) Connect(ctx context.Context) error {
 	}
 	e.conn = conn
 	e.connected = true
+	ctx, cancel := context.WithCancel(ctx)
+	e.cancel = cancel
 	go e.startReading(ctx)
 	return nil
 }
 
 // Disconnect closes the connection to the market data source
 func (e *ExchangeSource) Disconnect(ctx context.Context) error {
-	// Implementation omitted per request
+	if e.conn != nil {
+		if err := e.conn.Close(); err != nil {
+			return err
+		}
+	}
+	if e.cancel != nil {
+		e.cancel()
+	}
 	return nil
 }
 
@@ -62,39 +72,10 @@ func (e *ExchangeSource) GetStatus(ctx context.Context) (*model.ExchangeStatus, 
 
 // Subscribe sets up a channel to receive price updates
 func (e *ExchangeSource) Subscribe(ctx context.Context) (<-chan *model.PriceUpdate, error) {
-	addr := net.JoinHostPort(e.host, strconv.Itoa(e.port))
-	conn, err := net.Dial("tcp", addr) // подключение к источнику данных
-	if err != nil {
-		return nil, err
+	if !e.connected {
+		return nil, errors.New("not connected to exchange")
 	}
-	out := make(chan *model.PriceUpdate)
-
-	go func() {
-
-		defer conn.Close()
-		defer close(out)
-
-		reader := bufio.NewReader(conn)
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			default:
-				line, err := reader.ReadBytes('\n')
-				if err != nil {
-					return
-				}
-				update, err := e.parseUpdate(string(line))
-				if err != nil {
-					continue
-				}
-
-				out <- update
-			}
-		}
-	}()
-
-	return out, nil
+	return e.outChan, nil
 }
 
 // startReading starts reading data from the connection
