@@ -50,13 +50,16 @@ services:
       - DATABASE_NAME=marketflow
       - REDIS_HOST=redis
       - REDIS_PORT=6379
+      - EXCHANGE1_HOST=exchange1
+      - EXCHANGE2_HOST=exchange2
+      - EXCHANGE3_HOST=exchange3
     volumes:
       - ./config:/root/config
     restart: unless-stopped
 
   # Exchange emulator 1
   exchange1:
-    image: exchange1-amd64:latest  # Replace with actual image name
+    image: exchange1:latest
     ports:
       - "40101:40101"
     restart: unless-stopped
@@ -65,7 +68,7 @@ services:
 
   # Exchange emulator 2
   exchange2:
-    image: exchange2-amd64:latest  # Replace with actual image name
+    image: exchange2:latest
     ports:
       - "40102:40102"
     restart: unless-stopped
@@ -74,7 +77,7 @@ services:
 
   # Exchange emulator 3
   exchange3:
-    image: exchange3-amd64:latest  # Replace with actual image name
+    image: exchange3:latest
     ports:
       - "40103:40103"
     restart: unless-stopped

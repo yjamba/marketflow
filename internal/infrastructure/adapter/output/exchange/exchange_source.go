@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"marketflow/internal/core/model"
 	"net"
 	"strconv"
@@ -46,36 +47,65 @@ func (e *ExchangeSource) Connect(ctx context.Context) error {
 
 // Disconnect closes the connection to the market data source
 func (e *ExchangeSource) Disconnect(ctx context.Context) error {
-	// Implementation omitted per request
+	e.connected = false
+	if e.conn != nil {
+		return e.conn.Close()
+	}
 	return nil
 }
 
 // GetStatus returns the connection status of the market data source
 func (e *ExchangeSource) GetStatus(ctx context.Context) (*model.ExchangeStatus, error) {
-	// Implementation omitted per request
-	return nil, nil
+	return &model.ExchangeStatus{
+		Name:      e.Name,
+		Connected: e.connected,
+		Port:      e.port,
+	}, nil
 }
 
 // Subscribe sets up a channel to receive price updates
 func (e *ExchangeSource) Subscribe(ctx context.Context) (<-chan *model.PriceUpdate, error) {
-	// Implementation omitted per request
-	return nil, nil
+	if !e.connected {
+		return nil, errors.New("not connected to exchange")
+	}
+	return e.outChan, nil
 }
 
 // startReading starts reading data from the connection
 func (e *ExchangeSource) startReading(ctx context.Context) {
+	defer func() {
+		e.connected = false
+		if e.conn != nil {
+			e.conn.Close()
+		}
+	}()
+
 	scanner := bufio.NewScanner(e.conn)
 	for scanner.Scan() {
+		select {
+		case <-ctx.Done():
+			slog.Info("Stopping reading from exchange", "exchange", e.Name)
+			return
+		default:
+		}
+
 		line := scanner.Text()
 		update, err := e.parseUpdate(line)
 		if err != nil {
+			slog.Debug("Failed to parse update", "exchange", e.Name, "error", err)
 			continue
 		}
+
 		select {
 		case e.outChan <- update:
 		case <-ctx.Done():
 			return
 		}
+	}
+
+	if err := scanner.Err(); err != nil {
+		slog.Warn("Scanner error, attempting reconnect", "exchange", e.Name, "error", err)
+		e.reconnectWithBackoff(ctx)
 	}
 }
 
@@ -104,6 +134,41 @@ func (e *ExchangeSource) parseUpdate(data string) (*model.PriceUpdate, error) {
 
 // reconnectWithBackoff attempts to reconnect with exponential backoff
 func (e *ExchangeSource) reconnectWithBackoff(ctx context.Context) error {
-	// Implementation omitted per request
-	return nil
+	backoff := time.Second
+	maxBackoff := 60 * time.Second
+	attempts := 0
+
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		default:
+		}
+
+		attempts++
+		slog.Info("Attempting to reconnect",
+			"exchange", e.Name,
+			"attempt", attempts,
+			"backoff", backoff)
+
+		if err := e.Connect(ctx); err != nil {
+			slog.Warn("Reconnection failed",
+				"exchange", e.Name,
+				"attempt", attempts,
+				"error", err)
+
+			// Exponential backoff with max limit
+			time.Sleep(backoff)
+			backoff *= 2
+			if backoff > maxBackoff {
+				backoff = maxBackoff
+			}
+			continue
+		}
+
+		slog.Info("Reconnected successfully",
+			"exchange", e.Name,
+			"attempts", attempts)
+		return nil
+	}
 }

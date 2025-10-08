@@ -1,6 +1,15 @@
-# MarketFlow Implementation Roadmap
+# MarketFlow TO-DO
 
-This document outlines the implementation plan for the MarketFlow project, breaking down the work into manageable phases.
+## Critical Exchange Issues to Fix:
+  - [x] Fix Architecture Mismatch: Have ARM64 images but need x86_64/amd64 images for system ✅ Got amd64 images and loaded them
+  - [x] Updated docker-compose.yml with correct image names (exchange1:latest, exchange2:latest, exchange3:latest)
+  - [x] Fix Network Config: Change 127.0.0.1 to Docker service names (exchange1, exchange2, exchange3)
+  - [x] Add environment variables for exchange hosts in docker-compose and main.go
+  - [x] Implement channel consumer for price updates (prevents blocking after 100 messages)
+  - [x] Implement Disconnect() method for graceful shutdown
+  - [x] Implement GetStatus() method for connection monitoring
+  - [x] Implement Subscribe() method to return updates channel
+  - [x] Implement reconnectWithBackoff() for auto-reconnection
 
 # Jamba's
 
@@ -20,16 +29,6 @@ This document outlines the implementation plan for the MarketFlow project, break
   - [x] Made exchange connections resilient (non-blocking startup)
   - [x] Graceful shutdown implementation
   - [x] Docker Compose configuration with health checks
-
-## Critical Exchange Issues to Fix:
-  - [ ] Fix Architecture Mismatch: Have ARM64 images but need x86_64/amd64 images for system
-  - [ ] Fix Network Config: Change 127.0.0.1 to Docker service names (exchange1, exchange2, exchange3)
-  - [ ] Add environment variables for exchange hosts in docker-compose and main.go
-  - [ ] Implement channel consumer for price updates (prevents blocking after 100 messages)
-  - [ ] Implement Disconnect() method for graceful shutdown
-  - [ ] Implement GetStatus() method for connection monitoring
-  - [ ] Implement Subscribe() method to return updates channel
-  - [ ] Implement reconnectWithBackoff() for auto-reconnection
 
 ## Phase 1: Core Data Acquisition
 
@@ -59,7 +58,7 @@ This document outlines the implementation plan for the MarketFlow project, break
 
 ## Phase 3: Data Caching Implementation
 
-- [x] **Redis Caching Layer** ✅ COMPLETED
+- [x] **Redis Caching Layer** yep
   - [x] Configure Redis connection
   - [x] Define key structure for price data
   - [x] Implement SavePriceUpdate method
@@ -71,7 +70,7 @@ This document outlines the implementation plan for the MarketFlow project, break
 
 ## Phase 4: Persistent Storage
 
-- [x] **PostgreSQL Data Layer** ✅ COMPLETED
+- [x] **PostgreSQL Data Layer** yep
   - [x] Create database schema for market data
   - [x] Implement repository connection management
   - [x] Create SaveAggregatedPrice method
@@ -145,14 +144,14 @@ This document outlines the implementation plan for the MarketFlow project, break
   - [ ] Add connection pooling where appropriate
   - [ ] Implement query result caching
 
-- [ ] **Deployment Readiness**
+- [x] **Deployment Readiness** yep
   - [x] Create Docker container for application
   - [x] Add docker-compose for local development
   - [x] Create environment-specific configurations
   - [x] Add health checks for container orchestration
   - [x] Multi-stage Dockerfile with Alpine Linux
   - [x] Docker networking between services (API, PostgreSQL, Redis)
-  - [ ] Document deployment process
+  - [x] Document deployment process
 
 ## Testing Milestones
 

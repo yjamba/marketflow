@@ -97,20 +97,41 @@ func setupLogging(level string) {
 
 // App represents main application
 type App struct {
-	server *http.Server
+	server      *http.Server
+	exchanges   []*exchange.ExchangeSource
+	updatesChan chan *model.PriceUpdate
+	ctx         context.Context
+	cancel      context.CancelFunc
 }
 
 func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 	updates := make(chan *model.PriceUpdate, 100)
-	ex1 := exchange.NewExchangeSource("exchange1", "127.0.0.1", 40101, updates)
-	ex2 := exchange.NewExchangeSource("exchange2", "127.0.0.1", 40102, updates)
-	ex3 := exchange.NewExchangeSource("exchange3", "127.0.0.1", 40103, updates)
+
+	// Get exchange hosts from environment variables or use Docker service names as default
+	exchange1Host := os.Getenv("EXCHANGE1_HOST")
+	if exchange1Host == "" {
+		exchange1Host = "exchange1" // Docker service name
+	}
+	exchange2Host := os.Getenv("EXCHANGE2_HOST")
+	if exchange2Host == "" {
+		exchange2Host = "exchange2" // Docker service name
+	}
+	exchange3Host := os.Getenv("EXCHANGE3_HOST")
+	if exchange3Host == "" {
+		exchange3Host = "exchange3" // Docker service name
+	}
+
+	ex1 := exchange.NewExchangeSource("exchange1", exchange1Host, 40101, updates)
+	ex2 := exchange.NewExchangeSource("exchange2", exchange2Host, 40102, updates)
+	ex3 := exchange.NewExchangeSource("exchange3", exchange3Host, 40103, updates)
+
+	exchanges := []*exchange.ExchangeSource{ex1, ex2, ex3}
 
 	// Try to connect to exchanges, but don't fail if they're not available
-	for _, ex := range []*exchange.ExchangeSource{ex1, ex2, ex3} {
+	for _, ex := range exchanges {
 		if err := ex.Connect(ctx); err != nil {
-			slog.Warn("Failed to connect to exchange, will retry later", 
-				"exchange", ex.Name, 
+			slog.Warn("Failed to connect to exchange, will retry later",
+				"exchange", ex.Name,
 				"error", err)
 		} else {
 			slog.Info("Connected to exchange", "exchange", ex.Name)
@@ -143,9 +164,19 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		IdleTimeout:  time.Duration(cfg.Server.IdleTimeout),
 	}
 
+	// Create app context for managing goroutines
+	appCtx, appCancel := context.WithCancel(ctx)
+
 	app := &App{
-		server: server,
+		server:      server,
+		exchanges:   exchanges,
+		updatesChan: updates,
+		ctx:         appCtx,
+		cancel:      appCancel,
 	}
+
+	// Start consuming price updates in background
+	go app.consumePriceUpdates()
 
 	slog.Info("Application initialized successfully",
 		"port", cfg.Server.Port,
@@ -153,6 +184,28 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		"writeTimeout", cfg.Server.WriteTimeout)
 
 	return app, nil
+}
+
+// consumePriceUpdates consumes price updates from exchanges
+func (a *App) consumePriceUpdates() {
+	updateCount := 0
+	for {
+		select {
+		case update := <-a.updatesChan:
+			updateCount++
+			// TODO: Process price update (save to cache/database)
+			if updateCount%5 == 0 { // Log every 10th update to avoid spam
+				slog.Info("Received price updates",
+					"count", updateCount,
+					"lastSymbol", update.Symbol,
+					"lastExchange", update.Exchange,
+					"lastPrice", update.Price)
+			}
+		case <-a.ctx.Done():
+			slog.Info("Stopping price update consumer", "totalUpdates", updateCount)
+			return
+		}
+	}
 }
 
 // Start starts the application
@@ -169,6 +222,20 @@ func (a *App) Start() error {
 // Stop stops the application
 func (a *App) Stop(ctx context.Context) error {
 	slog.Info("Shutting down server gracefully...")
+
+	// Cancel app context to stop background goroutines
+	a.cancel()
+
+	// Disconnect from exchanges
+	for _, ex := range a.exchanges {
+		if err := ex.Disconnect(ctx); err != nil {
+			slog.Warn("Error disconnecting from exchange",
+				"exchange", ex.Name,
+				"error", err)
+		} else {
+			slog.Info("Disconnected from exchange", "exchange", ex.Name)
+		}
+	}
 
 	if err := a.server.Shutdown(ctx); err != nil {
 		return fmt.Errorf("server shutdown error: %w", err)
