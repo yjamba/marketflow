@@ -21,6 +21,16 @@ This document outlines the implementation plan for the MarketFlow project, break
   - [x] Graceful shutdown implementation
   - [x] Docker Compose configuration with health checks
 
+## Critical Exchange Issues to Fix:
+  - [ ] Fix Architecture Mismatch: Have ARM64 images but need x86_64/amd64 images for system
+  - [ ] Fix Network Config: Change 127.0.0.1 to Docker service names (exchange1, exchange2, exchange3)
+  - [ ] Add environment variables for exchange hosts in docker-compose and main.go
+  - [ ] Implement channel consumer for price updates (prevents blocking after 100 messages)
+  - [ ] Implement Disconnect() method for graceful shutdown
+  - [ ] Implement GetStatus() method for connection monitoring
+  - [ ] Implement Subscribe() method to return updates channel
+  - [ ] Implement reconnectWithBackoff() for auto-reconnection
+
 ## Phase 1: Core Data Acquisition
 
 - [ ] **Implement Single Exchange Data Source**
