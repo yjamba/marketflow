@@ -34,26 +34,58 @@ func NewMarketDataUseCase(
 	symbols []string,
 	exchangeNames []string,
 ) input.MarketDataUseCaseInputPort {
-	// Return a new instance (implementation omitted per request)
-	return nil
+
+	return &MarketDataUseCase{
+		storage:        storage,
+		cache:          cache,
+		liveDataSource: liveDataSource,
+		testDataSource: testDataSource,
+		symbols:        symbols,
+		exchangeNames:  exchangeNames,
+	}
 }
 
 // GetLatestPrice retrieves the latest price for a symbol
 func (m *MarketDataUseCase) GetLatestPrice(ctx context.Context, symbol string) (*model.PriceUpdate, error) {
-	// Implementation omitted per request
-	return nil, nil
+	lastprice, err := m.cache.GetLatestPrice(ctx, symbol)
+	if err != nil {
+		return nil, err
+	}
+	return lastprice, nil
 }
 
 // GetLatestPriceFromExchange retrieves the latest price for a symbol from a specific exchange
 func (m *MarketDataUseCase) GetLatestPriceFromExchange(ctx context.Context, exchange, symbol string) (*model.PriceUpdate, error) {
-	// Implementation omitted per request
-	return nil, nil
+	lastprice, err := m.cache.GetLatestPriceFromExchange(ctx, exchange, symbol)
+	if err != nil {
+		return lastprice, err
+	}
+	price, err := m.storage.GetLatestPriceFromExchange(ctx, exchange, symbol)
+	if err != nil {
+		return nil, err
+	}
+	return price, nil
+
 }
 
 // GetHighestPrice retrieves the highest price for a symbol over the default period
 func (m *MarketDataUseCase) GetHighestPrice(ctx context.Context, symbol string) (*model.PriceUpdate, error) {
-	// Implementation omitted per request
-	return nil, nil
+	price, err := m.cache.GetPricesForPeriod(ctx, symbol, 5*time.Minute)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(price) == 0 {
+		return nil, nil
+	}
+	 highest := price[0]
+	 for _, p := range price {
+		if p.Price > highest.Price {
+			highest = p
+		}
+	 }
+	return highest, nil
+
 }
 
 // GetHighestPriceFromExchange retrieves the highest price for a symbol from a specific exchange
