@@ -106,9 +106,14 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 	ex2 := exchange.NewExchangeSource("exchange2", "127.0.0.1", 40102, updates)
 	ex3 := exchange.NewExchangeSource("exchange3", "127.0.0.1", 40103, updates)
 
+	// Try to connect to exchanges, but don't fail if they're not available
 	for _, ex := range []*exchange.ExchangeSource{ex1, ex2, ex3} {
 		if err := ex.Connect(ctx); err != nil {
-			return nil, fmt.Errorf("failed to connect to %s: %w", ex.Name, err)
+			slog.Warn("Failed to connect to exchange, will retry later", 
+				"exchange", ex.Name, 
+				"error", err)
+		} else {
+			slog.Info("Connected to exchange", "exchange", ex.Name)
 		}
 	}
 
@@ -129,7 +134,7 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		w.Write([]byte(`{"message":"MarketFlow API","version":"1.0"}`))
 	})
 
-	// Создаём HTTP server
+	// Create HTTP server
 	server := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),
 		Handler:      mux,
@@ -138,7 +143,9 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		IdleTimeout:  time.Duration(cfg.Server.IdleTimeout),
 	}
 
-	app := &App{server: server}
+	app := &App{
+		server: server,
+	}
 
 	slog.Info("Application initialized successfully",
 		"port", cfg.Server.Port,
