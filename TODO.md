@@ -1,6 +1,14 @@
 # MarketFlow TO-DO
 
-  - [ ] Transfer Fan In/Out and Worker pool from buisness logic to aplication layer
+  - [x] ~~Transfer Fan In/Out and Worker pool from buisness logic to aplication layer~~ (Already in correct layer)
+
+## Architecture Refactoring (Completed Oct 10, 2025)
+  - [x] Create domain service layer (internal/core/service/)
+  - [x] Extract business logic from use cases to domain services
+  - [x] Remove duplicate adapters (internal/adapter/web/)
+  - [x] Ensure proper hexagonal architecture compliance
+  - [x] Update documentation to reflect architecture changes
+  - [x] Verify all layers have single, clear responsibilities
 
 # Jamba's
 
@@ -20,7 +28,8 @@
   - [x] Made exchange connections resilient (non-blocking startup)
   - [x] Graceful shutdown implementation
   - [x] Docker Compose configuration with health checks
-  - [x] Implemented separated port structure (input/output) - Removed legacy ports.go ✅
+  - [x] Implemented separated port structure (input/output) - Removed legacy ports.go
+  - [x] Removed duplicate MarketService - Using Input Ports only
 
 ## Exchange Issues to Fix:
   - [x] Fix Architecture Mismatch: Have ARM64 images but need x86_64/amd64 images for system

@@ -5,22 +5,24 @@ import (
 	"marketflow/internal/app/port/input"
 	"marketflow/internal/app/port/output"
 	"marketflow/internal/core/model"
+	"marketflow/internal/core/service"
 	"sync"
 )
 
 // MarketDataUseCase implements the market data use cases
 type MarketDataUseCase struct {
-	storage        output.StorageOutputPort
-	cache          output.CacheOutputPort
-	liveDataSource []output.MarketDataSourceOutputPort
-	testDataSource output.DataGeneratorOutputPort
-	currentMode    model.DataMode
-	mutex          sync.RWMutex
-	workerPool     *WorkerPool
-	fanIn          *FanIn
-	fanOut         []*FanOut
-	symbols        []string
-	exchangeNames  []string
+	storage         output.StorageOutputPort
+	cache           output.CacheOutputPort
+	liveDataSource  []output.MarketDataSourceOutputPort
+	testDataSource  output.DataGeneratorOutputPort
+	priceCalculator *service.PriceCalculator
+	currentMode     model.DataMode
+	mutex           sync.RWMutex
+	workerPool      *WorkerPool
+	fanIn           *FanIn
+	fanOut          []*FanOut
+	symbols         []string
+	exchangeNames   []string
 }
 
 // NewMarketDataUseCase creates a new market data use case
@@ -34,12 +36,13 @@ func NewMarketDataUseCase(
 ) input.MarketDataUseCaseInputPort {
 
 	return &MarketDataUseCase{
-		storage:        storage,
-		cache:          cache,
-		liveDataSource: liveDataSource,
-		testDataSource: testDataSource,
-		symbols:        symbols,
-		exchangeNames:  exchangeNames,
+		storage:         storage,
+		cache:           cache,
+		liveDataSource:  liveDataSource,
+		testDataSource:  testDataSource,
+		priceCalculator: service.NewPriceCalculator(),
+		symbols:         symbols,
+		exchangeNames:   exchangeNames,
 	}
 }
 
@@ -60,4 +63,3 @@ func (m *MarketDataUseCase) SwitchToTestMode(ctx context.Context) error {
 	// Implementation omitted per request
 	return nil
 }
-
