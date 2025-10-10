@@ -6,7 +6,6 @@ toolchain go1.24.6
 
 require (
 	github.com/go-redis/redis/v8 v8.11.5
-	github.com/gorilla/mux v1.8.1
 	github.com/jackc/pgx/v5 v5.7.6
 )
 
