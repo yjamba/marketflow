@@ -1,4 +1,4 @@
-package usecase
+package concurrency
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"sync"
 )
 
+// FanOut distributes work from a single input channel to multiple workers
 type FanOut struct {
 	inputChannel  <-chan *model.PriceUpdate
 	outputChannel chan *model.PriceUpdate

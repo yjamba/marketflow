@@ -1,4 +1,4 @@
-package usecase
+package concurrency
 
 import (
 	"context"
@@ -6,6 +6,7 @@ import (
 	"sync"
 )
 
+// FanIn aggregates multiple input channels into a single output channel
 type FanIn struct {
 	inputChannels []<-chan *model.PriceUpdate
 	outputChannel chan *model.PriceUpdate

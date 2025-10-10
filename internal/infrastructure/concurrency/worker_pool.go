@@ -1,4 +1,4 @@
-package usecase
+package concurrency
 
 import (
 	"context"
@@ -7,6 +7,7 @@ import (
 	"time"
 )
 
+// WorkerPool manages concurrent processing of price updates
 type WorkerPool struct {
 	workers       int
 	jobChan       chan *model.PriceUpdate

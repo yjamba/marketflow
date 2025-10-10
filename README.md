@@ -13,39 +13,42 @@ marketflow/
 │   └── generator/           # Test data generator entry point
 ├── config/                  # Configuration files and definitions
 │   ├── config.go            # Configuration structures and loading
-│   └── config.yaml          # Sample YAML configuration
+│   └── config.json          # Configuration file
 └── internal/                # Private application code
-   ├── adapter/             # Primary/driving adapters (UI layer)
-   │   └── web/             # Web controllers and REST handlers
    ├── app/                 # Application layer
    │   ├── port/            # Port definitions (interfaces)
-   │   │   ├── input/       # Input port interfaces
-   │   │   └── output/      # Output port interfaces
-   │   └── usecase/         # Use case implementations
-   ├── domain/              # Domain layer (business logic)
+   │   │   ├── input/       # Input port interfaces (driving ports)
+   │   │   └── output/      # Output port interfaces (driven ports)
+   │   └── usecase/         # Use case implementations (orchestration)
+   ├── core/                # Domain layer (business logic)
    │   ├── model/           # Domain models and entities
-   │   └── service/         # Domain services
-   └── infrastructure/      # Secondary/driven adapters (persistence, external services)
-       └── adapter/         # Infrastructure adapters implementation
-           ├── input/       # Input adapters (driving the application)
-           │   └── http/    # HTTP/REST adapters
-           └── output/      # Output adapters (driven by the application)
-               ├── exchange/   # Exchange data source adapter
-               ├── generator/  # Test data generator adapter
-               ├── postgres/   # PostgreSQL repository adapter
-               └── redis/      # Redis cache adapter
+   │   └── service/         # Domain services (business rules)
+   └── infrastructure/      # Infrastructure layer
+       ├── adapter/         # Adapters implementation
+       │   ├── input/       # Input adapters (driving the application)
+       │   │   └── http/    # HTTP/REST adapters
+       │   └── output/      # Output adapters (driven by the application)
+       │       ├── exchange/   # Exchange data source adapter
+       │       ├── generator/  # Test data generator adapter
+       │       ├── postgres/   # PostgreSQL repository adapter
+       │       └── redis/      # Redis cache adapter
+       └── concurrency/     # Concurrency patterns and utilities
+           ├── worker_pool.go  # Worker pool implementation
+           ├── fan_in.go       # Fan-in pattern
+           └── fan_out.go      # Fan-out pattern
 ```
 
 ### Architecture Layers Breakdown
 
-#### Domain Layer (`internal/domain/`)
+#### Domain Layer (`internal/core/`)
 - **Purpose**: Contains the core business logic and entities independent of external concerns
 - **model/**: Domain entities representing the core business concepts
   - Market data structures, price models, exchange models
   - Business rules and validations
 - **service/**: Domain-specific logic and business rules
+  - PriceCalculator: Pure business logic for price calculations
   - Market service interfaces and business operations
-  - Pure business logic without external dependencies
+  - Free from external dependencies (no database, HTTP, etc.)
 
 #### Application Layer (`internal/app/`)
 - **Purpose**: Orchestrates the flow of data between the domain and adapters
@@ -53,20 +56,27 @@ marketflow/
   - **input/**: Inbound interfaces used by primary/driving adapters to call the application
   - **output/**: Outbound interfaces implemented by secondary/driven adapters
 - **usecase/**: Implements application use cases
-  - Coordinates between domain objects and ports
+  - Coordinates between domain services and ports
   - Implements business workflows and transactions
-  - Contains concurrency patterns (Worker Pool, Fan-in, Fan-out)
+  - Uses infrastructure utilities (worker pools, fan-in/out) for concurrent processing
+  - **Does NOT contain business logic** (delegates to domain services)
 
-#### Adapter Layer (`internal/adapter/ and internal/infrastructure/adapter/`)
-- **Purpose**: Converts between the application's interface and external systems
-- **Primary/Input Adapters** (`internal/adapter/web/`):
-  - HTTP controllers, REST API endpoints
-  - Request/response handling and validation
-- **Secondary/Output Adapters** (`internal/infrastructure/adapter/output/`):
-  - **postgres/**: PostgreSQL data persistence implementation
-  - **redis/**: Redis caching implementation
-  - **exchange/**: Live exchange data source implementation
-  - **generator/**: Test data generation implementation
+#### Infrastructure Layer (`internal/infrastructure/`)
+- **Purpose**: Provides technical utilities and external system integrations
+- **adapter/**: Converts between the application's interface and external systems
+  - **Input Adapters** (`adapter/input/http/`):
+    - HTTP controllers, REST API endpoints
+    - Request/response handling and validation
+    - Translates HTTP requests to use case calls
+  - **Output Adapters** (`adapter/output/`):
+    - **postgres/**: PostgreSQL data persistence implementation
+    - **redis/**: Redis caching implementation
+    - **exchange/**: Live exchange data source implementation
+    - **generator/**: Test data generation implementation
+- **concurrency/**: Reusable concurrency patterns
+  - **WorkerPool**: Manages parallel processing with worker goroutines
+  - **FanIn**: Aggregates multiple channels into one
+  - **FanOut**: Distributes work from one channel to many workers
 
 #### Entry Points (`cmd/`)
 - **Purpose**: Application bootstrap and configuration
@@ -76,10 +86,6 @@ marketflow/
 #### Configuration (`config/`)
 - **Purpose**: Application configuration management
 - Configuration structures, loading, and default values
-
-#### Shared Libraries (`pkg/`)
-- **Purpose**: Reusable components that could be used by other applications
-- **concurrency/**: Reusable concurrency pattern implementations
 
 ## Operation Modes
 
