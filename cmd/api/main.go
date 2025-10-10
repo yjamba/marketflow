@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"database/sql"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -12,8 +13,15 @@ import (
 	"time"
 
 	"marketflow/config"
+	"marketflow/internal/app/port/output"
+	"marketflow/internal/app/usecase"
 	"marketflow/internal/core/model"
+	httpAdapter "marketflow/internal/infrastructure/adapter/input/http"
 	"marketflow/internal/infrastructure/adapter/output/exchange"
+	"marketflow/internal/infrastructure/adapter/output/postgres"
+	"marketflow/internal/infrastructure/adapter/output/redis"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 func main() {
@@ -100,25 +108,79 @@ type App struct {
 	server      *http.Server
 	exchanges   []*exchange.ExchangeSource
 	updatesChan chan *model.PriceUpdate
+	db          *sql.DB
+	cache       *redis.MarketDataCache
 	ctx         context.Context
 	cancel      context.CancelFunc
 }
 
 func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
+	slog.Info("Initializing application components...")
+
+	// 1. Initialize PostgreSQL connection
+	slog.Info("Connecting to PostgreSQL...")
+	dbHost := os.Getenv("DATABASE_HOST")
+	if dbHost == "" {
+		dbHost = cfg.Database.Host
+	}
+	dbPort := cfg.Database.Port
+	if envPort := os.Getenv("DATABASE_PORT"); envPort != "" {
+		fmt.Sscanf(envPort, "%d", &dbPort)
+	}
+
+	db, err := postgres.NewPostgresConnection(
+		dbHost,
+		dbPort,
+		cfg.Database.User,
+		cfg.Database.Password,
+		cfg.Database.Database,
+		cfg.Database.SSLMode,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to PostgreSQL: %w", err)
+	}
+	slog.Info("PostgreSQL connected successfully")
+
+	// 2. Initialize Redis connection
+	slog.Info("Connecting to Redis...")
+	redisHost := os.Getenv("REDIS_HOST")
+	if redisHost == "" {
+		redisHost = cfg.Redis.Host
+	}
+	redisPort := cfg.Redis.Port
+	if envPort := os.Getenv("REDIS_PORT"); envPort != "" {
+		fmt.Sscanf(envPort, "%d", &redisPort)
+	}
+
+	redisClient, err := redis.NewRedisClient(
+		redisHost,
+		redisPort,
+		cfg.Redis.Password,
+		cfg.Redis.DB,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to connect to Redis: %w", err)
+	}
+	slog.Info("Redis connected successfully")
+
+	// 3. Create output adapters
+	storageAdapter := postgres.NewMarketDataRepository(db)
+	cacheAdapter := redis.NewMarketDataCache(redisClient)
+
+	// 4. Initialize exchange connections
 	updates := make(chan *model.PriceUpdate, 100)
 
-	// Get exchange hosts from environment variables or use Docker service names as default
 	exchange1Host := os.Getenv("EXCHANGE1_HOST")
 	if exchange1Host == "" {
-		exchange1Host = "exchange1" // Docker service name
+		exchange1Host = "exchange1"
 	}
 	exchange2Host := os.Getenv("EXCHANGE2_HOST")
 	if exchange2Host == "" {
-		exchange2Host = "exchange2" // Docker service name
+		exchange2Host = "exchange2"
 	}
 	exchange3Host := os.Getenv("EXCHANGE3_HOST")
 	if exchange3Host == "" {
-		exchange3Host = "exchange3" // Docker service name
+		exchange3Host = "exchange3"
 	}
 
 	ex1 := exchange.NewExchangeSource("exchange1", exchange1Host, 40101, updates)
@@ -127,7 +189,7 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 
 	exchanges := []*exchange.ExchangeSource{ex1, ex2, ex3}
 
-	// Try to connect to exchanges, but don't fail if they're not available
+	// Try to connect to exchanges (non-blocking)
 	for _, ex := range exchanges {
 		if err := ex.Connect(ctx); err != nil {
 			slog.Warn("Failed to connect to exchange, will retry later",
@@ -138,27 +200,36 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		}
 	}
 
-	// Создаём HTTP mux
-	mux := http.NewServeMux()
+	// 5. Create use case with all dependencies
+	// Convert exchange sources to output port interface
+	liveDataSources := make([]output.MarketDataSourceOutputPort, len(exchanges))
+	for i, ex := range exchanges {
+		liveDataSources[i] = ex
+	}
 
-	// health endpoint
-	mux.HandleFunc("/health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"status":"healthy","service":"marketflow"}`))
-	})
+	// Extract exchange names and symbols from config
+	exchangeNames := make([]string, len(cfg.Exchanges))
+	for i, ex := range cfg.Exchanges {
+		exchangeNames[i] = ex.Name
+	}
 
-	// placeholder API endpoint
-	mux.HandleFunc("/api/v1/", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"message":"MarketFlow API","version":"1.0"}`))
-	})
+	marketDataUseCase := usecase.NewMarketDataUseCase(
+		storageAdapter,
+		cacheAdapter,
+		liveDataSources,
+		nil, // testDataSource - will be implemented later
+		cfg.App.Symbols,
+		exchangeNames,
+	)
 
-	// Create HTTP server
+	// 6. Create HTTP adapter
+	httpAdapterInstance := httpAdapter.NewMarketDataHTTPAdapter(marketDataUseCase)
+	router := httpAdapterInstance.GetRouter()
+
+	// 7. Create HTTP server
 	server := &http.Server{
 		Addr:         fmt.Sprintf(":%d", cfg.Server.Port),
-		Handler:      mux,
+		Handler:      router,
 		ReadTimeout:  time.Duration(cfg.Server.ReadTimeout),
 		WriteTimeout: time.Duration(cfg.Server.WriteTimeout),
 		IdleTimeout:  time.Duration(cfg.Server.IdleTimeout),
@@ -171,6 +242,8 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		server:      server,
 		exchanges:   exchanges,
 		updatesChan: updates,
+		db:          db,
+		cache:       cacheAdapter,
 		ctx:         appCtx,
 		cancel:      appCancel,
 	}
@@ -180,8 +253,8 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 
 	slog.Info("Application initialized successfully",
 		"port", cfg.Server.Port,
-		"readTimeout", cfg.Server.ReadTimeout,
-		"writeTimeout", cfg.Server.WriteTimeout)
+		"exchanges", len(exchanges),
+		"symbols", len(cfg.App.Symbols))
 
 	return app, nil
 }
@@ -237,6 +310,19 @@ func (a *App) Stop(ctx context.Context) error {
 		}
 	}
 
+	// Close database connection
+	if a.db != nil {
+		if err := a.db.Close(); err != nil {
+			slog.Warn("Error closing database connection", "error", err)
+		} else {
+			slog.Info("Database connection closed")
+		}
+	}
+
+	// Close Redis connection (cache should have a Close method if needed)
+	// Note: Redis client from go-redis handles this internally
+
+	// Shutdown HTTP server
 	if err := a.server.Shutdown(ctx); err != nil {
 		return fmt.Errorf("server shutdown error: %w", err)
 	}

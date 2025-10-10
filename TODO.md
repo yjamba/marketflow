@@ -111,14 +111,19 @@
   - [x] Implement /health endpoint
   - [x] Create /mode/test and /mode/live endpoints
   - [x] Add API input validation
+  - [x] Integration with main.go for server startup
+  - [x] Wire up PostgreSQL and Redis connections
+  - [x] Initialize use case with all dependencies
+  - [x] Configure HTTP adapter with use case
+  - [x] Environment variable support for Docker deployment
   - [ ] Test API with single exchange data
-  - [ ] Integration with main.go for server startup
+  - [ ] Implement actual price update processing in consumePriceUpdates()
 
 ## Phase 6: Multiple Data Sources
 
 - [ ] **Add Remaining Exchange Sources**
-  - [ ] Implement exchange2 source (port 40102)
-  - [ ] Implement exchange3 source (port 40103)
+  - [x] Implement exchange2 source (port 40102)
+  - [x] Implement exchange3 source (port 40103)
   - [ ] Update Fan-in to handle multiple sources
   - [ ] Add per-exchange metrics and monitoring
   - [ ] Test with all three exchange containers
