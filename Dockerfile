@@ -36,6 +36,9 @@ COPY --from=builder /app/generator .
 # Copy configuration files
 COPY --from=builder /app/config/ ./config/
 
+# Copy static files (dashboard)
+COPY --from=builder /app/static/ ./static/
+
 # Expose the default port
 EXPOSE 8080
 

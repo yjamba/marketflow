@@ -109,6 +109,7 @@ type App struct {
 	exchanges   []*exchange.ExchangeSource
 	updatesChan chan *model.PriceUpdate
 	db          *sql.DB
+	repository  *postgres.MarketDataRepository
 	cache       *redis.MarketDataCache
 	ctx         context.Context
 	cancel      context.CancelFunc
@@ -243,6 +244,7 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		exchanges:   exchanges,
 		updatesChan: updates,
 		db:          db,
+		repository:  storageAdapter,
 		cache:       cacheAdapter,
 		ctx:         appCtx,
 		cancel:      appCancel,
@@ -266,8 +268,24 @@ func (a *App) consumePriceUpdates() {
 		select {
 		case update := <-a.updatesChan:
 			updateCount++
-			// TODO: Process price update (save to cache/database)
-			if updateCount%5 == 0 { // Log every 10th update to avoid spam
+			
+			// Save to cache (Redis) - fast storage for latest prices
+			if err := a.cache.SavePriceUpdate(a.ctx, update); err != nil {
+				slog.Warn("Failed to save price update to cache",
+					"symbol", update.Symbol,
+					"exchange", update.Exchange,
+					"error", err)
+			}
+			
+			// Save to database (PostgreSQL) - persistent storage
+			if err := a.repository.SavePriceUpdate(a.ctx, update); err != nil {
+				slog.Warn("Failed to save price update to database",
+					"symbol", update.Symbol,
+					"exchange", update.Exchange,
+					"error", err)
+			}
+			
+			if updateCount%5 == 0 { // Log every 5th update to avoid spam
 				slog.Info("Received price updates",
 					"count", updateCount,
 					"lastSymbol", update.Symbol,
