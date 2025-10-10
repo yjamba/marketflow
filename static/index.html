@@ -439,13 +439,24 @@
                 const card = document.createElement('div');
                 card.className = 'price-card';
                 card.id = `card-${symbol}`;
+                
+                // Create exchange placeholders
+                const exchangePlaceholders = EXCHANGES.map(exchange => `
+                    <div class="exchange-price" id="exchange-${exchange}-${symbol}">
+                        <span class="exchange-name">${exchange}</span>
+                        <span class="exchange-value">Loading...</span>
+                    </div>
+                `).join('');
+                
                 card.innerHTML = `
                     <div class="symbol">
                         ${symbol}
                         <div class="loader" style="width: 20px; height: 20px; border-width: 2px;"></div>
                     </div>
                     <div class="price">Loading...</div>
-                    <div class="exchange-info" id="exchanges-${symbol}"></div>
+                    <div class="exchange-info" id="exchanges-${symbol}">
+                        ${exchangePlaceholders}
+                    </div>
                     <div class="timestamp" id="timestamp-${symbol}">-</div>
                 `;
                 grid.appendChild(card);
@@ -526,24 +537,39 @@
 
         // Load prices from all exchanges for a symbol
         async function loadExchangePrices(symbol) {
-            const container = document.getElementById(`exchanges-${symbol}`);
-            container.innerHTML = '';
-            
             for (const exchange of EXCHANGES) {
                 try {
                     const response = await fetch(`${API_BASE}/api/v1/prices/latest/${exchange}/${symbol}`);
                     if (response.ok) {
                         const data = await response.json();
-                        const div = document.createElement('div');
-                        div.className = 'exchange-price';
-                        div.innerHTML = `
-                            <span class="exchange-name">${exchange}</span>
-                            <span class="exchange-value">$${data.price.toFixed(2)}</span>
-                        `;
-                        container.appendChild(div);
+                        const exchangeElement = document.getElementById(`exchange-${exchange}-${symbol}`);
+                        if (exchangeElement) {
+                            const valueElement = exchangeElement.querySelector('.exchange-value');
+                            if (valueElement) {
+                                valueElement.textContent = `$${data.price.toFixed(2)}`;
+                            }
+                        }
+                    } else {
+                        // On error, show error state
+                        const exchangeElement = document.getElementById(`exchange-${exchange}-${symbol}`);
+                        if (exchangeElement) {
+                            const valueElement = exchangeElement.querySelector('.exchange-value');
+                            if (valueElement) {
+                                valueElement.textContent = 'Error';
+                                valueElement.style.color = '#ef4444';
+                            }
+                        }
                     }
                 } catch (error) {
                     console.error(`Error loading ${exchange} price for ${symbol}:`, error);
+                    const exchangeElement = document.getElementById(`exchange-${exchange}-${symbol}`);
+                    if (exchangeElement) {
+                        const valueElement = exchangeElement.querySelector('.exchange-value');
+                        if (valueElement) {
+                            valueElement.textContent = 'Error';
+                            valueElement.style.color = '#ef4444';
+                        }
+                    }
                 }
             }
         }
