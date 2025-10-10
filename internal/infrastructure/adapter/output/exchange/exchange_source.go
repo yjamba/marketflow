@@ -73,19 +73,10 @@ func (e *ExchangeSource) GetStatus(ctx context.Context) (*model.ExchangeStatus, 
 		Port:      e.port,
 	}
 	return status, nil
-	return &model.ExchangeStatus{
-		Name:      e.Name,
-		Connected: e.connected,
-		Port:      e.port,
-	}, nil
 }
 
 // Subscribe sets up a channel to receive price updates
 func (e *ExchangeSource) Subscribe(ctx context.Context) (<-chan *model.PriceUpdate, error) {
-	if !e.connected {
-		return nil, errors.New("not connected to exchange")
-	}
-	return e.outChan, nil
 	if !e.connected {
 		return nil, errors.New("not connected to exchange")
 	}
@@ -192,18 +183,4 @@ func (e *ExchangeSource) reconnectWithBackoff(ctx context.Context) error {
 			"attempts", attempts)
 		return nil
 	}
-}
-
-        // ждём backoff
-        select {
-        case <-ctx.Done():
-            return ctx.Err()
-        case <-time.After(backoff):
-        }
-
-        // увеличиваем задержку до какого-то предела (например, 1 минута)
-        if backoff < time.Minute {
-            backoff *= 2
-        }
-    }
 }
