@@ -1,21 +1,14 @@
 # MarketFlow TO-DO
 
-  - [x] ~~Transfer Fan In/Out and Worker pool from buisness logic to aplication layer~~ (Already in correct layer)
-
-## Architecture Refactoring (Completed Oct 10, 2025)
-  - [x] Create domain service layer (internal/core/service/)
-  - [x] Extract business logic from use cases to domain services
-  - [x] Remove duplicate adapters (internal/adapter/web/)
-  - [x] Ensure proper hexagonal architecture compliance
-  - [x] Update documentation to reflect architecture changes
-  - [x] Verify all layers have single, clear responsibilities
-
 # Jamba's
-
 
 # Keneke's
   - [x] config.LoadConfig() function in config.go
   - [x] Replacing Gorilla Mux with standard net/http
+  - [x] HTTP adapter implementation with standard library routing
+  - [x] Manual path parameter extraction using strings.Split()
+  - [x] HTTP method validation (GET/POST)
+  - [x] Modular HTTP adapter structure (7 focused files)
   - [x] YAML config to standard library solution (JSON)
   - [x] Server initialization
   - [x] Logging setup
@@ -30,6 +23,24 @@
   - [x] Docker Compose configuration with health checks
   - [x] Implemented separated port structure (input/output) - Removed legacy ports.go
   - [x] Removed duplicate MarketService - Using Input Ports only
+  - [x] Transfer Fan In/Out and Worker pool from buisness logic to aplication layer
+
+## Architecture Refactoring (Completed Oct 10, 2025)
+  - [x] Create domain service layer (internal/core/service/)
+  - [x] Extract business logic from use cases to domain services
+  - [x] Remove duplicate adapters (internal/adapter/web/)
+  - [x] Ensure proper hexagonal architecture compliance
+  - [x] Update documentation to reflect architecture changes
+  - [x] Verify all layers have single, clear responsibilities
+  - [x] Refactor HTTP adapter to use standard library only (removed Gorilla Mux)
+  - [x] Split monolithic http_adapter.go into focused smaller files:
+    - adapter.go (core struct and constructor)
+    - routes.go (route registration)
+    - routing.go (path parsing logic)
+    - handlers_price.go (price endpoint handlers)
+    - handlers_system.go (system endpoint handlers)
+    - middleware.go (CORS and logging middleware)
+    - response.go (response helpers and error types)
 
 ## Exchange Issues to Fix:
   - [x] Fix Architecture Mismatch: Have ARM64 images but need x86_64/amd64 images for system
@@ -44,28 +55,28 @@
 
 ## Phase 1: Core Data Acquisition
 
-- [ ] **Implement Single Exchange Data Source**
+- [x] **Implement Single Exchange Data Source**
   - [x] Create TCP connection to exchange1 (port 40101)
   - [x] Implement resilient connection handling (warnings instead of crashes)
-  - [ ] Implement basic data parsing for price updates
-  - [ ] Add connection status monitoring and error handling
-  - [ ] Create simple logging for received data
-  - [ ] Implement basic reconnection logic
+  - [x] Implement basic data parsing for price updates (parseUpdate method with JSON parsing)
+  - [x] Add connection status monitoring and error handling (GetStatus method)
+  - [x] Create simple logging for received data (slog throughout)
+  - [x] Implement basic reconnection logic (reconnectWithBackoff with exponential backoff)
   - [x] Test with Docker container
 
 ## Phase 2: Concurrency Pattern Foundation
 
-- [ ] **Study and Design Concurrency Patterns**
-  - [ ] Review Fan-in pattern for data aggregation
-  - [ ] Design Fan-out pattern for data distribution
-  - [ ] Plan Worker Pool implementation for parallel processing
-  - [ ] Sketch Generator pattern for test data creation
-  - [ ] Document pattern interactions and data flow
+- [x] **Study and Design Concurrency Patterns**
+  - [x] Review Fan-in pattern for data aggregation
+  - [x] Design Fan-out pattern for data distribution
+  - [x] Plan Worker Pool implementation for parallel processing
+  - [x] Sketch Generator pattern for test data creation
+  - [x] Document pattern interactions and data flow
 
-- [ ] **Implement Basic Concurrency Structure**
-  - [ ] Create Worker Pool foundation
-  - [ ] Implement simple Fan-in aggregator
-  - [ ] Add basic channel communication between components
+- [x] **Implement Basic Concurrency Structure**
+  - [x] Create Worker Pool foundation (internal/infrastructure/concurrency/worker_pool.go)
+  - [x] Implement simple Fan-in aggregator (internal/infrastructure/concurrency/fan_in.go)
+  - [x] Add basic channel communication between components
   - [ ] Test concurrency with single exchange source
 
 ## Phase 3: Data Caching Implementation
@@ -93,14 +104,15 @@
 
 ## Phase 5: Initial API Implementation
 
-- [ ] **Core API Endpoints**
-  - [ ] Implement API server setup with middleware
-  - [ ] Create /prices/latest/{symbol} endpoint
-  - [ ] Add /prices/latest/{exchange}/{symbol} endpoint
-  - [ ] Implement /health endpoint
-  - [ ] Create /mode/test and /mode/live endpoints
-  - [ ] Add API input validation
+- [x] **Core API Endpoints**
+  - [x] Implement API server setup with middleware
+  - [x] Create /prices/latest/{symbol} endpoint
+  - [x] Add /prices/latest/{exchange}/{symbol} endpoint
+  - [x] Implement /health endpoint
+  - [x] Create /mode/test and /mode/live endpoints
+  - [x] Add API input validation
   - [ ] Test API with single exchange data
+  - [ ] Integration with main.go for server startup
 
 ## Phase 6: Multiple Data Sources
 
@@ -130,13 +142,12 @@
 
 ## Phase 8: Complete API Implementation
 
-- [ ] **Remaining API Endpoints**
-  - [ ] Add /prices/highest/{symbol} endpoints
-  - [ ] Add /prices/lowest/{symbol} endpoints
-  - [ ] Add /prices/average/{symbol} endpoints
-  - [ ] Implement period parameter for time range queries
-  - [ ] Add pagination for large result sets
-  - [ ] Create API documentation
+- [x] **Remaining API Endpoints**
+  - [x] Add /prices/highest/{symbol} endpoints
+  - [x] Add /prices/lowest/{symbol} endpoints
+  - [x] Add /prices/average/{symbol} endpoints
+  - [x] Implement period parameter for time range queries
+  - [x] Add exchange-specific endpoints for all price types
   - [ ] Test all API endpoints with live and test data
 
 ## Phase 9: Final Features
@@ -184,10 +195,10 @@
 
 ## Documentation Tasks
 
-- [ ] **Technical Documentation**
-  - [ ] Architecture diagram
-  - [ ] Concurrency pattern explanations
-  - [ ] Data flow documentation
+- [x] **Technical Documentation**
+  - [x] Architecture diagram (ARCHITECTURE.md)
+  - [x] Concurrency pattern explanations (documented during refactoring)
+  - [x] Data flow documentation (included in ARCHITECTURE.md)
 
 - [ ] **User Documentation**
   - [ ] API documentation
