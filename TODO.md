@@ -1,15 +1,6 @@
 # MarketFlow TO-DO
 
-## Critical Exchange Issues to Fix:
-  - [x] Fix Architecture Mismatch: Have ARM64 images but need x86_64/amd64 images for system ✅ Got amd64 images and loaded them
-  - [x] Updated docker-compose.yml with correct image names (exchange1:latest, exchange2:latest, exchange3:latest)
-  - [x] Fix Network Config: Change 127.0.0.1 to Docker service names (exchange1, exchange2, exchange3)
-  - [x] Add environment variables for exchange hosts in docker-compose and main.go
-  - [x] Implement channel consumer for price updates (prevents blocking after 100 messages)
-  - [x] Implement Disconnect() method for graceful shutdown
-  - [x] Implement GetStatus() method for connection monitoring
-  - [x] Implement Subscribe() method to return updates channel
-  - [x] Implement reconnectWithBackoff() for auto-reconnection
+  - [ ] Transfer Fan In/Out and Worker pool from buisness logic to aplication layer
 
 # Jamba's
 
@@ -29,6 +20,17 @@
   - [x] Made exchange connections resilient (non-blocking startup)
   - [x] Graceful shutdown implementation
   - [x] Docker Compose configuration with health checks
+
+## Exchange Issues to Fix:
+  - [x] Fix Architecture Mismatch: Have ARM64 images but need x86_64/amd64 images for system
+  - [x] Updated docker-compose.yml with correct image names (exchange1:latest, exchange2:latest, exchange3:latest)
+  - [x] Fix Network Config: Change 127.0.0.1 to Docker service names (exchange1, exchange2, exchange3)
+  - [x] Add environment variables for exchange hosts in docker-compose and main.go
+  - [x] Implement channel consumer for price updates (prevents blocking after 100 messages)
+  - [x] Implement Disconnect() method for graceful shutdown
+  - [x] Implement GetStatus() method for connection monitoring
+  - [x] Implement Subscribe() method to return updates channel
+  - [x] Implement reconnectWithBackoff() for auto-reconnection
 
 ## Phase 1: Core Data Acquisition
 
