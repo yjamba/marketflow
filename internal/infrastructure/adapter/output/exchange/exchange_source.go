@@ -20,6 +20,7 @@ type ExchangeSource struct {
 	conn      net.Conn
 	outChan   chan *model.PriceUpdate
 	connected bool
+	cancel    context.CancelFunc
 }
 
 // NewExchangeSource creates a new exchange data source
@@ -41,12 +42,22 @@ func (e *ExchangeSource) Connect(ctx context.Context) error {
 	}
 	e.conn = conn
 	e.connected = true
+	ctx, cancel := context.WithCancel(ctx)
+	e.cancel = cancel
 	go e.startReading(ctx)
 	return nil
 }
 
 // Disconnect closes the connection to the market data source
 func (e *ExchangeSource) Disconnect(ctx context.Context) error {
+	if e.conn != nil {
+		if err := e.conn.Close(); err != nil {
+			return err
+		}
+	}
+	if e.cancel != nil {
+		e.cancel()
+	}
 	e.connected = false
 	if e.conn != nil {
 		return e.conn.Close()
@@ -56,6 +67,12 @@ func (e *ExchangeSource) Disconnect(ctx context.Context) error {
 
 // GetStatus returns the connection status of the market data source
 func (e *ExchangeSource) GetStatus(ctx context.Context) (*model.ExchangeStatus, error) {
+	status := &model.ExchangeStatus{
+		Name:      e.Name,
+		Connected: e.connected,
+		Port:      e.port,
+	}
+	return status, nil
 	return &model.ExchangeStatus{
 		Name:      e.Name,
 		Connected: e.connected,
@@ -65,6 +82,10 @@ func (e *ExchangeSource) GetStatus(ctx context.Context) (*model.ExchangeStatus, 
 
 // Subscribe sets up a channel to receive price updates
 func (e *ExchangeSource) Subscribe(ctx context.Context) (<-chan *model.PriceUpdate, error) {
+	if !e.connected {
+		return nil, errors.New("not connected to exchange")
+	}
+	return e.outChan, nil
 	if !e.connected {
 		return nil, errors.New("not connected to exchange")
 	}
@@ -171,4 +192,18 @@ func (e *ExchangeSource) reconnectWithBackoff(ctx context.Context) error {
 			"attempts", attempts)
 		return nil
 	}
+}
+
+        // ждём backoff
+        select {
+        case <-ctx.Done():
+            return ctx.Err()
+        case <-time.After(backoff):
+        }
+
+        // увеличиваем задержку до какого-то предела (например, 1 минута)
+        if backoff < time.Minute {
+            backoff *= 2
+        }
+    }
 }

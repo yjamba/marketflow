@@ -1,6 +1,7 @@
 package model
 
 import (
+	"encoding/json"
 	"time"
 )
 
@@ -47,3 +48,13 @@ const (
 	LiveMode DataMode = "live"
 	TestMode DataMode = "test"
 )
+
+func ParsePriceUpdate(data []byte) (*PriceUpdate, error) {
+	var pu PriceUpdate
+	err := json.Unmarshal(data, &pu)
+	if err != nil {
+		return nil, err
+	}
+
+	return &pu, nil
+}
