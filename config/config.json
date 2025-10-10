@@ -39,7 +39,7 @@
     }
   ],
   "generator": {
-    "updateInterval": "500ms",
+    "updateInterval": "100ms",
     "volatility": 0.005
   },
   "app": {

@@ -140,10 +140,53 @@ func (c *MarketDataCache) GetLatestPriceFromExchange(ctx context.Context, exchan
 
 // GetPricesForPeriod retrieves all prices for a symbol within a specified duration from the cache
 func (c *MarketDataCache) GetPricesForPeriod(ctx context.Context, symbol string, duration time.Duration) ([]*model.PriceUpdate, error) {
-	// This is a simplified version - in production, you might want to query all exchanges
-	// For now, we'll need to know which exchanges to query
-	// This could be improved by maintaining a set of exchanges per symbol
-	return nil, fmt.Errorf("not implemented: use GetPricesFromExchangeForPeriod with specific exchange")
+	// Get prices from all known exchanges
+	// We'll query the history keys for all exchanges
+	pattern := fmt.Sprintf("price:history:*:%s", symbol)
+	keys, err := c.client.Keys(ctx, pattern).Result()
+	if err != nil {
+		return nil, fmt.Errorf("failed to get history keys: %w", err)
+	}
+
+	if len(keys) == 0 {
+		// No historical data found
+		return []*model.PriceUpdate{}, nil
+	}
+
+	// Calculate the time range
+	now := time.Now()
+	minScore := float64(now.Add(-duration).Unix())
+	maxScore := float64(now.Unix())
+
+	// Collect all prices from all exchanges
+	allUpdates := make([]*model.PriceUpdate, 0)
+
+	for _, key := range keys {
+		// Get all prices within the time range from the sorted set
+		results, err := c.client.ZRangeByScore(ctx, key, &redis.ZRangeBy{
+			Min: fmt.Sprintf("%f", minScore),
+			Max: fmt.Sprintf("%f", maxScore),
+		}).Result()
+
+		if err != nil {
+			if err == redis.Nil {
+				continue
+			}
+			return nil, fmt.Errorf("failed to get prices for key %s: %w", key, err)
+		}
+
+		// Unmarshal the results
+		for _, data := range results {
+			var update model.PriceUpdate
+			if err := json.Unmarshal([]byte(data), &update); err != nil {
+				// Skip malformed entries but continue
+				continue
+			}
+			allUpdates = append(allUpdates, &update)
+		}
+	}
+
+	return allUpdates, nil
 }
 
 // GetPricesFromExchangeForPeriod retrieves all prices for a symbol from a specific exchange within a duration from the cache

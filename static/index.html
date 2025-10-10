@@ -552,9 +552,9 @@
                 autoRefreshInterval = null;
                 document.getElementById('autoRefreshBtn').textContent = '▶ Start Auto-Refresh';
             } else {
-                autoRefreshInterval = setInterval(loadAllPrices, 5000);
+                autoRefreshInterval = setInterval(loadAllPrices, 2000);
                 document.getElementById('autoRefreshBtn').textContent = '⏸ Stop Auto-Refresh';
-                showSuccess('Auto-refresh started (every 5 seconds)');
+                showSuccess('Auto-refresh started (every 1 second)');
             }
         }
 
