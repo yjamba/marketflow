@@ -20,26 +20,69 @@ type WorkerPool struct {
 // NewWorkerPool creates a new worker pool
 func NewWorkerPool(workers, batchSize int, batchInterval time.Duration) *WorkerPool {
 	// Implementation omitted per request
-	return nil
+	return &WorkerPool{
+		workers:       workers,
+		batchSize:     batchSize,
+		batchInterval: batchInterval,
+	}
 }
 
 // Start starts the worker pool
 func (w *WorkerPool) Start(ctx context.Context) {
-	// Implementation omitted per request
+	w.workerWg.Add(w.workers)
+	for i := 0; i < w.workers; i++ {
+		go func() {
+			defer w.workerWg.Done()
+			batch := make([]*model.PriceUpdate, 0, w.batchSize)
+			ticker := time.NewTicker(w.batchInterval)
+			defer ticker.Stop()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case job, ok := <-w.jobChan:
+					if !ok {
+						return
+					}
+					batch = append(batch, job)
+					if len(batch) >= w.batchSize {
+						for _, b := range batch {
+							w.resultChan <- b
+						}
+						batch = batch[:0]
+					}
+				case <-ticker.C:
+					if len(batch) > 0 {
+						for _, b := range batch {
+							w.resultChan <- b
+						}
+						batch = batch[:0]
+					}
+
+				}
+
+			}
+		}()
+	}
+	go func() {
+		w.workerWg.Wait()
+		close(w.resultChan)
+	}()
 }
 
 // Stop stops the worker pool
 func (w *WorkerPool) Stop() {
-	// Implementation omitted per request
+	close(w.jobChan)
+	w.workerWg.Wait()
 }
 
 // Submit submits a job to the worker pool
 func (w *WorkerPool) Submit(job *model.PriceUpdate) {
-	// Implementation omitted per request
+	w.jobChan <- job
 }
 
 // Results returns a channel of results
 func (w *WorkerPool) Results() <-chan *model.PriceUpdate {
 	// Implementation omitted per request
-	return nil
+	return w.resultChan
 }
