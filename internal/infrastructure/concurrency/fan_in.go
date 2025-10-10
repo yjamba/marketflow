@@ -15,22 +15,45 @@ type FanIn struct {
 
 // NewFanIn creates a new fan-in aggregator
 func NewFanIn(inputs []<-chan *model.PriceUpdate) *FanIn {
-	// Implementation omitted per request
-	return nil
+
+	return &FanIn{
+		inputChannels: inputs,
+		outputChannel: make(chan *model.PriceUpdate),
+	}
 }
 
 // Start starts the fan-in process
 func (f *FanIn) Start(ctx context.Context) {
-	// Implementation omitted per request
+	f.wg.Add(len(f.inputChannels))
+	for _, ch := range f.inputChannels {
+		go func(c <-chan *model.PriceUpdate) {
+			defer f.wg.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case val, ok := <-c:
+					if !ok {
+						return
+					}
+					f.outputChannel <- val
+				}
+			}
+		}(ch)
+	}
+	go func() {
+		f.wg.Wait()
+		close(f.outputChannel)
+	}()
 }
 
 // Stop stops the fan-in process
 func (f *FanIn) Stop() {
-	// Implementation omitted per request
+	f.wg.Wait()
 }
 
 // Output returns the output channel
 func (f *FanIn) Output() <-chan *model.PriceUpdate {
 	// Implementation omitted per request
-	return nil
+	return f.outputChannel
 }

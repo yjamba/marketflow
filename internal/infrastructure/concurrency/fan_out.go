@@ -17,21 +17,43 @@ type FanOut struct {
 // NewFanOut creates a new fan-out distributor
 func NewFanOut(input <-chan *model.PriceUpdate, workerCount int) *FanOut {
 	// Implementation omitted per request
-	return nil
+	return &FanOut{
+		inputChannel: input,
+		workerCount:  workerCount,
+	}
 }
 
 // Start starts the fan-out process
 func (f *FanOut) Start(ctx context.Context) {
-	// Implementation omitted per request
+	f.wg.Add(f.workerCount)
+	for i := 0; i < f.workerCount; i++ {
+		go func() {
+			defer f.wg.Done()
+			for {
+				select {
+				case <-ctx.Done():
+					return
+				case update, ok := <-f.inputChannel:
+					if !ok {
+						return
+					}
+					f.outputChannel <- update
+				}
+			}
+		}()
+	}
+	go func() {
+		f.wg.Wait()
+		close(f.outputChannel)
+	}()
 }
 
 // Stop stops the fan-out process
 func (f *FanOut) Stop() {
-	// Implementation omitted per request
+	f.wg.Wait()
 }
 
 // Output returns the output channel
 func (f *FanOut) Output() <-chan *model.PriceUpdate {
-	// Implementation omitted per request
-	return nil
+	return f.outputChannel
 }
