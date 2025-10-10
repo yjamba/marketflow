@@ -24,14 +24,18 @@ marketflow/
    │   ├── model/           # Domain models and entities
    │   └── service/         # Domain services (business rules)
    └── infrastructure/      # Infrastructure layer
-       └── adapter/         # Adapters implementation
-           ├── input/       # Input adapters (driving the application)
-           │   └── http/    # HTTP/REST adapters
-           └── output/      # Output adapters (driven by the application)
-               ├── exchange/   # Exchange data source adapter
-               ├── generator/  # Test data generator adapter
-               ├── postgres/   # PostgreSQL repository adapter
-               └── redis/      # Redis cache adapter
+       ├── adapter/         # Adapters implementation
+       │   ├── input/       # Input adapters (driving the application)
+       │   │   └── http/    # HTTP/REST adapters
+       │   └── output/      # Output adapters (driven by the application)
+       │       ├── exchange/   # Exchange data source adapter
+       │       ├── generator/  # Test data generator adapter
+       │       ├── postgres/   # PostgreSQL repository adapter
+       │       └── redis/      # Redis cache adapter
+       └── concurrency/     # Concurrency patterns and utilities
+           ├── worker_pool.go  # Worker pool implementation
+           ├── fan_in.go       # Fan-in pattern
+           └── fan_out.go      # Fan-out pattern
 ```
 
 ### Architecture Layers Breakdown
@@ -54,20 +58,25 @@ marketflow/
 - **usecase/**: Implements application use cases
   - Coordinates between domain services and ports
   - Implements business workflows and transactions
-  - Contains concurrency patterns (Worker Pool, Fan-in, Fan-out)
+  - Uses infrastructure utilities (worker pools, fan-in/out) for concurrent processing
   - **Does NOT contain business logic** (delegates to domain services)
 
-#### Infrastructure Layer (`internal/infrastructure/adapter/`)
-- **Purpose**: Converts between the application's interface and external systems
-- **Input Adapters** (`internal/infrastructure/adapter/input/http/`):
-  - HTTP controllers, REST API endpoints
-  - Request/response handling and validation
-  - Translates HTTP requests to use case calls
-- **Output Adapters** (`internal/infrastructure/adapter/output/`):
-  - **postgres/**: PostgreSQL data persistence implementation
-  - **redis/**: Redis caching implementation
-  - **exchange/**: Live exchange data source implementation
-  - **generator/**: Test data generation implementation
+#### Infrastructure Layer (`internal/infrastructure/`)
+- **Purpose**: Provides technical utilities and external system integrations
+- **adapter/**: Converts between the application's interface and external systems
+  - **Input Adapters** (`adapter/input/http/`):
+    - HTTP controllers, REST API endpoints
+    - Request/response handling and validation
+    - Translates HTTP requests to use case calls
+  - **Output Adapters** (`adapter/output/`):
+    - **postgres/**: PostgreSQL data persistence implementation
+    - **redis/**: Redis caching implementation
+    - **exchange/**: Live exchange data source implementation
+    - **generator/**: Test data generation implementation
+- **concurrency/**: Reusable concurrency patterns
+  - **WorkerPool**: Manages parallel processing with worker goroutines
+  - **FanIn**: Aggregates multiple channels into one
+  - **FanOut**: Distributes work from one channel to many workers
 
 #### Entry Points (`cmd/`)
 - **Purpose**: Application bootstrap and configuration
@@ -77,10 +86,6 @@ marketflow/
 #### Configuration (`config/`)
 - **Purpose**: Application configuration management
 - Configuration structures, loading, and default values
-
-#### Shared Libraries (`pkg/`)
-- **Purpose**: Reusable components that could be used by other applications
-- **concurrency/**: Reusable concurrency pattern implementations
 
 ## Operation Modes
 

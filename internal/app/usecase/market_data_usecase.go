@@ -6,6 +6,7 @@ import (
 	"marketflow/internal/app/port/output"
 	"marketflow/internal/core/model"
 	"marketflow/internal/core/service"
+	"marketflow/internal/infrastructure/concurrency"
 	"sync"
 )
 
@@ -18,9 +19,9 @@ type MarketDataUseCase struct {
 	priceCalculator *service.PriceCalculator
 	currentMode     model.DataMode
 	mutex           sync.RWMutex
-	workerPool      *WorkerPool
-	fanIn           *FanIn
-	fanOut          []*FanOut
+	workerPool      *concurrency.WorkerPool
+	fanIn           *concurrency.FanIn
+	fanOut          []*concurrency.FanOut
 	symbols         []string
 	exchangeNames   []string
 }
