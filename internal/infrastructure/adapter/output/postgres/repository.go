@@ -120,8 +120,8 @@ func (r *MarketDataRepository) SaveAggregatedPriceBatch(ctx context.Context, agg
 // GetLatestPrice retrieves the latest price for a symbol
 func (r *MarketDataRepository) GetLatestPrice(ctx context.Context, symbol string) (*model.PriceUpdate, error) {
 	query := `
-		SELECT pair_name, exchange, average_price, timestamp
-		FROM aggregated_prices
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
 		WHERE pair_name = $1
 		ORDER BY timestamp DESC
 		LIMIT 1
@@ -147,8 +147,8 @@ func (r *MarketDataRepository) GetLatestPrice(ctx context.Context, symbol string
 // GetLatestPriceFromExchange retrieves the latest price for a symbol from a specific exchange
 func (r *MarketDataRepository) GetLatestPriceFromExchange(ctx context.Context, exchange, symbol string) (*model.PriceUpdate, error) {
 	query := `
-		SELECT pair_name, exchange, average_price, timestamp
-		FROM aggregated_prices
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
 		WHERE pair_name = $1 AND exchange = $2
 		ORDER BY timestamp DESC
 		LIMIT 1
@@ -174,11 +174,11 @@ func (r *MarketDataRepository) GetLatestPriceFromExchange(ctx context.Context, e
 // GetHighestPriceForPeriod retrieves the highest price for a symbol within a specified duration
 func (r *MarketDataRepository) GetHighestPriceForPeriod(ctx context.Context, symbol string, duration time.Duration) (*model.PriceUpdate, error) {
 	query := `
-		SELECT pair_name, exchange, max_price, timestamp
-		FROM aggregated_prices
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
 		WHERE pair_name = $1 
 		  AND timestamp >= $2
-		ORDER BY max_price DESC, timestamp DESC
+		ORDER BY price DESC, timestamp DESC
 		LIMIT 1
 	`
 
@@ -204,12 +204,12 @@ func (r *MarketDataRepository) GetHighestPriceForPeriod(ctx context.Context, sym
 // GetHighestPriceFromExchangeForPeriod retrieves the highest price for a symbol from a specific exchange within a duration
 func (r *MarketDataRepository) GetHighestPriceFromExchangeForPeriod(ctx context.Context, exchange, symbol string, duration time.Duration) (*model.PriceUpdate, error) {
 	query := `
-		SELECT pair_name, exchange, max_price, timestamp
-		FROM aggregated_prices
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
 		WHERE pair_name = $1 
 		  AND exchange = $2
 		  AND timestamp >= $3
-		ORDER BY max_price DESC, timestamp DESC
+		ORDER BY price DESC, timestamp DESC
 		LIMIT 1
 	`
 
@@ -235,11 +235,11 @@ func (r *MarketDataRepository) GetHighestPriceFromExchangeForPeriod(ctx context.
 // GetLowestPriceForPeriod retrieves the lowest price for a symbol within a specified duration
 func (r *MarketDataRepository) GetLowestPriceForPeriod(ctx context.Context, symbol string, duration time.Duration) (*model.PriceUpdate, error) {
 	query := `
-		SELECT pair_name, exchange, min_price, timestamp
-		FROM aggregated_prices
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
 		WHERE pair_name = $1 
 		  AND timestamp >= $2
-		ORDER BY min_price ASC, timestamp DESC
+		ORDER BY price ASC, timestamp DESC
 		LIMIT 1
 	`
 
@@ -265,12 +265,12 @@ func (r *MarketDataRepository) GetLowestPriceForPeriod(ctx context.Context, symb
 // GetLowestPriceFromExchangeForPeriod retrieves the lowest price for a symbol from a specific exchange within a duration
 func (r *MarketDataRepository) GetLowestPriceFromExchangeForPeriod(ctx context.Context, exchange, symbol string, duration time.Duration) (*model.PriceUpdate, error) {
 	query := `
-		SELECT pair_name, exchange, min_price, timestamp
-		FROM aggregated_prices
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
 		WHERE pair_name = $1 
 		  AND exchange = $2
 		  AND timestamp >= $3
-		ORDER BY min_price ASC, timestamp DESC
+		ORDER BY price ASC, timestamp DESC
 		LIMIT 1
 	`
 
@@ -300,10 +300,10 @@ func (r *MarketDataRepository) GetAveragePriceForPeriod(ctx context.Context, sym
 			pair_name,
 			'' as exchange,
 			MAX(timestamp) as timestamp,
-			AVG(average_price) as average_price,
-			MIN(min_price) as min_price,
-			MAX(max_price) as max_price
-		FROM aggregated_prices
+			AVG(price) as average_price,
+			MIN(price) as min_price,
+			MAX(price) as max_price
+		FROM raw_price_updates
 		WHERE pair_name = $1 
 		  AND timestamp >= $2
 		GROUP BY pair_name

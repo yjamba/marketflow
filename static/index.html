@@ -535,6 +535,9 @@
                         const error = await response.json();
                         card.querySelector('.price').textContent = 'No data';
                         card.querySelector('.price').style.color = '#ef4444';
+                        
+                        // Still try to load exchange prices even if main price fails
+                        await loadExchangePrices(symbol);
                         return;
                     }
                     
@@ -549,7 +552,7 @@
                 const timestamp = formatTimestamp(data.timestamp);
                 card.querySelector(`#timestamp-${symbol}`).textContent = timestamp;
                 
-                // Load exchange prices
+                // Load exchange prices in parallel
                 await loadExchangePrices(symbol);
                 
                 // Remove loading indicator
@@ -566,12 +569,20 @@
                 const card = document.getElementById(`card-${symbol}`);
                 card.querySelector('.price').textContent = 'Error';
                 card.querySelector('.price').style.color = '#ef4444';
+                
+                // Still try to load exchange prices even if main price fails
+                try {
+                    await loadExchangePrices(symbol);
+                } catch (exchangeError) {
+                    console.error(`Error loading exchange prices for ${symbol}:`, exchangeError);
+                }
             }
         }
 
-        // Load prices from all exchanges for a symbol
+        // Load prices from all exchanges for a symbol in parallel
         async function loadExchangePrices(symbol) {
-            for (const exchange of EXCHANGES) {
+            // Load all exchanges in parallel for better performance
+            await Promise.all(EXCHANGES.map(async exchange => {
                 try {
                     let data;
                     
@@ -606,14 +617,13 @@
                         }
                     }
                 }
-            }
+            }));
         }
 
-        // Load all prices
+        // Load all prices in parallel
         async function loadAllPrices() {
-            for (const symbol of SYMBOLS) {
-                await loadPrice(symbol);
-            }
+            // Load all symbols in parallel for better performance
+            await Promise.all(SYMBOLS.map(symbol => loadPrice(symbol)));
         }
 
         // Toggle auto-refresh
@@ -625,7 +635,7 @@
             } else {
                 autoRefreshInterval = setInterval(loadAllPrices, 2000);
                 document.getElementById('autoRefreshBtn').textContent = '⏸ Stop Auto-Refresh';
-                showSuccess('Auto-refresh started (every 1 second)');
+                showSuccess('Auto-refresh started (every 2 seconds)');
             }
         }
 
