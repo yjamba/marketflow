@@ -41,6 +41,12 @@ type StorageOutputPort interface {
 
 	// GetAveragePriceFromExchangeForPeriod retrieves the average price for a symbol from a specific exchange within a duration
 	GetAveragePriceFromExchangeForPeriod(ctx context.Context, exchange, symbol string, duration time.Duration) (*model.AggregatedPrice, error)
+
+	// GetPricesForPeriod retrieves all prices for a symbol within a specified duration
+	GetPricesForPeriod(ctx context.Context, symbol string, duration time.Duration) ([]*model.PriceUpdate, error)
+
+	// GetPricesFromExchangeForPeriod retrieves all prices for a symbol from a specific exchange within a duration
+	GetPricesFromExchangeForPeriod(ctx context.Context, exchange, symbol string, duration time.Duration) ([]*model.PriceUpdate, error)
 }
 
 // CacheOutputPort defines the output port for caching functionality

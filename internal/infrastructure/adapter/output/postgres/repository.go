@@ -368,6 +368,75 @@ func (r *MarketDataRepository) GetAveragePriceFromExchangeForPeriod(ctx context.
 	return &aggregated, nil
 }
 
+// GetPricesForPeriod retrieves all prices for a symbol within a specified duration
+func (r *MarketDataRepository) GetPricesForPeriod(ctx context.Context, symbol string, duration time.Duration) ([]*model.PriceUpdate, error) {
+	query := `
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
+		WHERE pair_name = $1 
+		  AND timestamp >= $2
+		ORDER BY timestamp DESC
+	`
+
+	cutoff := time.Now().Add(-duration)
+
+	rows, err := r.db.QueryContext(ctx, query, symbol, cutoff)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get prices for period: %w", err)
+	}
+	defer rows.Close()
+
+	var prices []*model.PriceUpdate
+	for rows.Next() {
+		var update model.PriceUpdate
+		if err := rows.Scan(&update.Symbol, &update.Exchange, &update.Price, &update.Timestamp); err != nil {
+			return nil, fmt.Errorf("failed to scan price update: %w", err)
+		}
+		prices = append(prices, &update)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating rows: %w", err)
+	}
+
+	return prices, nil
+}
+
+// GetPricesFromExchangeForPeriod retrieves all prices for a symbol from a specific exchange within a duration
+func (r *MarketDataRepository) GetPricesFromExchangeForPeriod(ctx context.Context, exchange, symbol string, duration time.Duration) ([]*model.PriceUpdate, error) {
+	query := `
+		SELECT pair_name, exchange, price, timestamp
+		FROM raw_price_updates
+		WHERE pair_name = $1 
+		  AND exchange = $2
+		  AND timestamp >= $3
+		ORDER BY timestamp DESC
+	`
+
+	cutoff := time.Now().Add(-duration)
+
+	rows, err := r.db.QueryContext(ctx, query, symbol, exchange, cutoff)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get prices from exchange for period: %w", err)
+	}
+	defer rows.Close()
+
+	var prices []*model.PriceUpdate
+	for rows.Next() {
+		var update model.PriceUpdate
+		if err := rows.Scan(&update.Symbol, &update.Exchange, &update.Price, &update.Timestamp); err != nil {
+			return nil, fmt.Errorf("failed to scan price update: %w", err)
+		}
+		prices = append(prices, &update)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating rows: %w", err)
+	}
+
+	return prices, nil
+}
+
 // NewPostgresConnection creates a new PostgreSQL database connection
 func NewPostgresConnection(host string, port int, user, password, database, sslMode string) (*sql.DB, error) {
 	// Build connection string for pgx

@@ -112,34 +112,34 @@ func (m *MarketDataUseCase) GetAveragePrice(ctx context.Context, symbol string) 
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                    External World                        │
+│                    External World                       │
 │  (HTTP Clients, Databases, Caches, External Services)   │
 └─────────────────────────────────────────────────────────┘
                            │
                            ↓
 ┌─────────────────────────────────────────────────────────┐
-│             Infrastructure Layer (Adapters)              │
+│             Infrastructure Layer (Adapters)             │
 │  • HTTP Handlers  • PostgreSQL  • Redis  • Exchange     │
-│                                                          │
+│                                                         │
 │         Implements ↓           ↑ Depends on             │
 └─────────────────────────────────────────────────────────┘
                            │
                            ↓
 ┌─────────────────────────────────────────────────────────┐
-│              Application Layer (Ports & Use Cases)       │
+│              Application Layer (Ports & Use Cases)      │
 │  • Input Ports (interfaces)                             │
 │  • Output Ports (interfaces)                            │
 │  • Use Cases (orchestration)                            │
-│                                                          │
+│                                                         │
 │         Depends on ↓                                    │
 └─────────────────────────────────────────────────────────┘
                            │
                            ↓
 ┌─────────────────────────────────────────────────────────┐
-│               Domain Layer (Core Business)               │
+│               Domain Layer (Core Business)              │
 │  • Entities (Models)                                    │
 │  • Domain Services (Business Logic)                     │
-│                                                          │
+│                                                         │
 │         NO EXTERNAL DEPENDENCIES                        │
 └─────────────────────────────────────────────────────────┘
 ```

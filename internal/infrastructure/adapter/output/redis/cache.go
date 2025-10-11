@@ -268,3 +268,21 @@ func NewRedisClient(host string, port int, password string, db int) (*redis.Clie
 
 	return client, nil
 }
+
+// NewRedisClientOptional creates a new Redis client without requiring connection
+// Returns the client even if Redis is unavailable - errors will occur on use
+// Uses shorter timeouts (3 seconds) for faster fallback to PostgreSQL when Redis is down
+func NewRedisClientOptional(host string, port int, password string, db int) *redis.Client {
+	client := redis.NewClient(&redis.Options{
+		Addr:         fmt.Sprintf("%s:%d", host, port),
+		Password:     password,
+		DB:           db,
+		DialTimeout:  3 * time.Second,  // Max time to establish connection
+		ReadTimeout:  3 * time.Second,  // Max time to read response
+		WriteTimeout: 3 * time.Second,  // Max time to write request
+		PoolTimeout:  3 * time.Second,  // Max time to wait for connection from pool
+		MaxRetries:   0,                // No retries for faster fallback
+	})
+
+	return client
+}
