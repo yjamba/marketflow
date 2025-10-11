@@ -2,9 +2,10 @@ package concurrency
 
 import (
 	"context"
-	"marketflow/internal/core/model"
 	"sync"
 	"time"
+
+	"marketflow/internal/core/model"
 )
 
 // WorkerPool manages concurrent processing of price updates
@@ -60,7 +61,6 @@ func (w *WorkerPool) Start(ctx context.Context) {
 					}
 
 				}
-
 			}
 		}()
 	}

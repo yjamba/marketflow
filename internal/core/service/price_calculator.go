@@ -7,9 +7,7 @@ import (
 	"marketflow/internal/core/model"
 )
 
-var (
-	ErrNoPriceData = errors.New("no price data available")
-)
+var ErrNoPriceData = errors.New("no price data available")
 
 // PriceCalculator provides domain logic for price calculations
 type PriceCalculator struct{}

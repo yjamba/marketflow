@@ -2,8 +2,9 @@ package usecase
 
 import (
 	"context"
-	"marketflow/internal/core/model"
 	"time"
+
+	"marketflow/internal/core/model"
 )
 
 func (m *MarketDataUseCase) GetHighestPrice(ctx context.Context, symbol string) (*model.PriceUpdate, error) {

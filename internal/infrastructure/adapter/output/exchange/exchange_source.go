@@ -6,10 +6,11 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
-	"marketflow/internal/core/model"
 	"net"
 	"strconv"
 	"time"
+
+	"marketflow/internal/core/model"
 )
 
 // ExchangeSource implements the market data source port for a live exchange

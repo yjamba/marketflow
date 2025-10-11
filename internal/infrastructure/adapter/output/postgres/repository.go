@@ -36,7 +36,6 @@ func (r *MarketDataRepository) SavePriceUpdate(ctx context.Context, update *mode
 		update.Price,
 		update.Timestamp,
 	)
-
 	if err != nil {
 		return fmt.Errorf("failed to save price update: %w", err)
 	}
@@ -65,7 +64,6 @@ func (r *MarketDataRepository) SaveAggregatedPrice(ctx context.Context, aggregat
 		aggregated.MinPrice,
 		aggregated.MaxPrice,
 	)
-
 	if err != nil {
 		return fmt.Errorf("failed to save aggregated price: %w", err)
 	}
@@ -136,7 +134,6 @@ func (r *MarketDataRepository) GetLatestPrice(ctx context.Context, symbol string
 		&update.Price,
 		&update.Timestamp,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s", symbol)
@@ -164,7 +161,6 @@ func (r *MarketDataRepository) GetLatestPriceFromExchange(ctx context.Context, e
 		&update.Price,
 		&update.Timestamp,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s on exchange %s", symbol, exchange)
@@ -195,7 +191,6 @@ func (r *MarketDataRepository) GetHighestPriceForPeriod(ctx context.Context, sym
 		&update.Price,
 		&update.Timestamp,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s in the specified period", symbol)
@@ -227,7 +222,6 @@ func (r *MarketDataRepository) GetHighestPriceFromExchangeForPeriod(ctx context.
 		&update.Price,
 		&update.Timestamp,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s on exchange %s in the specified period", symbol, exchange)
@@ -258,7 +252,6 @@ func (r *MarketDataRepository) GetLowestPriceForPeriod(ctx context.Context, symb
 		&update.Price,
 		&update.Timestamp,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s in the specified period", symbol)
@@ -290,7 +283,6 @@ func (r *MarketDataRepository) GetLowestPriceFromExchangeForPeriod(ctx context.C
 		&update.Price,
 		&update.Timestamp,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s on exchange %s in the specified period", symbol, exchange)
@@ -328,7 +320,6 @@ func (r *MarketDataRepository) GetAveragePriceForPeriod(ctx context.Context, sym
 		&aggregated.MinPrice,
 		&aggregated.MaxPrice,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s in the specified period", symbol)
@@ -367,7 +358,6 @@ func (r *MarketDataRepository) GetAveragePriceFromExchangeForPeriod(ctx context.
 		&aggregated.MinPrice,
 		&aggregated.MaxPrice,
 	)
-
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return nil, fmt.Errorf("no price found for symbol %s on exchange %s in the specified period", symbol, exchange)

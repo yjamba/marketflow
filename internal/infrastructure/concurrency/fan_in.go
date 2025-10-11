@@ -2,8 +2,9 @@ package concurrency
 
 import (
 	"context"
-	"marketflow/internal/core/model"
 	"sync"
+
+	"marketflow/internal/core/model"
 )
 
 // FanIn aggregates multiple input channels into a single output channel
@@ -15,7 +16,6 @@ type FanIn struct {
 
 // NewFanIn creates a new fan-in aggregator
 func NewFanIn(inputs []<-chan *model.PriceUpdate) *FanIn {
-
 	return &FanIn{
 		inputChannels: inputs,
 		outputChannel: make(chan *model.PriceUpdate),

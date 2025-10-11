@@ -2,8 +2,9 @@ package concurrency
 
 import (
 	"context"
-	"marketflow/internal/core/model"
 	"sync"
+
+	"marketflow/internal/core/model"
 )
 
 // FanOut distributes work from a single input channel to multiple workers

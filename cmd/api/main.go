@@ -268,7 +268,7 @@ func (a *App) consumePriceUpdates() {
 		select {
 		case update := <-a.updatesChan:
 			updateCount++
-			
+
 			// Save to cache (Redis) - fast storage for latest prices
 			if err := a.cache.SavePriceUpdate(a.ctx, update); err != nil {
 				slog.Warn("Failed to save price update to cache",
@@ -276,7 +276,7 @@ func (a *App) consumePriceUpdates() {
 					"exchange", update.Exchange,
 					"error", err)
 			}
-			
+
 			// Save to database (PostgreSQL) - persistent storage
 			if err := a.repository.SavePriceUpdate(a.ctx, update); err != nil {
 				slog.Warn("Failed to save price update to database",
@@ -284,7 +284,7 @@ func (a *App) consumePriceUpdates() {
 					"exchange", update.Exchange,
 					"error", err)
 			}
-			
+
 			if updateCount%5 == 0 { // Log every 5th update to avoid spam
 				slog.Info("Received price updates",
 					"count", updateCount,

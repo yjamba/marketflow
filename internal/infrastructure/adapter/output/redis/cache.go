@@ -167,7 +167,6 @@ func (c *MarketDataCache) GetPricesForPeriod(ctx context.Context, symbol string,
 			Min: fmt.Sprintf("%f", minScore),
 			Max: fmt.Sprintf("%f", maxScore),
 		}).Result()
-
 		if err != nil {
 			if err == redis.Nil {
 				continue
@@ -203,7 +202,6 @@ func (c *MarketDataCache) GetPricesFromExchangeForPeriod(ctx context.Context, ex
 		Min: fmt.Sprintf("%f", minScore),
 		Max: fmt.Sprintf("%f", maxScore),
 	}).Result()
-
 	if err != nil {
 		if err == redis.Nil {
 			return []*model.PriceUpdate{}, nil

@@ -2,12 +2,13 @@ package usecase
 
 import (
 	"context"
+	"sync"
+
 	"marketflow/internal/app/port/input"
 	"marketflow/internal/app/port/output"
 	"marketflow/internal/core/model"
 	"marketflow/internal/core/service"
 	"marketflow/internal/infrastructure/concurrency"
-	"sync"
 )
 
 // MarketDataUseCase implements the market data use cases
@@ -35,7 +36,6 @@ func NewMarketDataUseCase(
 	symbols []string,
 	exchangeNames []string,
 ) input.MarketDataUseCaseInputPort {
-
 	return &MarketDataUseCase{
 		storage:         storage,
 		cache:           cache,

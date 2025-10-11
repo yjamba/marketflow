@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+
 	"marketflow/internal/core/model"
 )
 
@@ -20,7 +21,7 @@ func (m *MarketDataUseCase) GetLatestPriceFromExchange(ctx context.Context, exch
 	if err == nil {
 		return price, nil
 	}
-	
+
 	// Fallback to database if cache fails
 	price, err = m.storage.GetLatestPriceFromExchange(ctx, exchange, symbol)
 	if err != nil {
