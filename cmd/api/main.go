@@ -153,16 +153,22 @@ func initializeApp(ctx context.Context, cfg *config.Config) (*App, error) {
 		fmt.Sscanf(envPort, "%d", &redisPort)
 	}
 
-	redisClient, err := redis.NewRedisClient(
+	// Use optional Redis client - allows app to start even if Redis is down
+	redisClient := redis.NewRedisClientOptional(
 		redisHost,
 		redisPort,
 		cfg.Redis.Password,
 		cfg.Redis.DB,
 	)
-	if err != nil {
-		return nil, fmt.Errorf("failed to connect to Redis: %w", err)
+
+	// Try to ping Redis but don't fail if unavailable
+	pingCtx, pingCancel := context.WithTimeout(ctx, 2*time.Second)
+	defer pingCancel()
+	if err := redisClient.Ping(pingCtx).Err(); err != nil {
+		slog.Warn("Redis is unavailable, will fallback to PostgreSQL", "error", err)
+	} else {
+		slog.Info("Redis connected successfully")
 	}
-	slog.Info("Redis connected successfully")
 
 	// 3. Create output adapters
 	storageAdapter := postgres.NewMarketDataRepository(db)
