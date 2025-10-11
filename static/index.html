@@ -412,6 +412,30 @@
         let responseTimes = [];
         let successCount = 0;
         let totalRequests = 0;
+        let currentMode = 'live'; // 'live' or 'test'
+        
+        // Test mode data - simulate prices (visually diverse for easy distinction)
+        let testPrices = {
+            'BTCUSDT': { base: 10, volatility: 1 },
+            'ETHUSDT': { base: 5000, volatility: 500 },
+            'DOGEUSDT': { base: 1, volatility: 0.1 },
+            'TONUSDT': { base: 10, volatility: 1 },
+            'SOLUSDT': { base: 500, volatility: 50 }
+        };
+
+        // Generate random price with volatility
+        function generateTestPrice(symbol, exchange) {
+            const config = testPrices[symbol];
+            const exchangeOffset = EXCHANGES.indexOf(exchange) * config.volatility * 0.5;
+            const randomWalk = (Math.random() - 0.5) * config.volatility * 2;
+            const price = config.base + exchangeOffset + randomWalk;
+            return {
+                symbol: symbol,
+                exchange: exchange,
+                price: price,
+                timestamp: new Date().toISOString()
+            };
+        }
 
         // Initialize dashboard
         async function init() {
@@ -490,22 +514,32 @@
         // Load latest price for a symbol
         async function loadPrice(symbol) {
             try {
-                const start = performance.now();
-                const response = await fetch(`${API_BASE}/api/v1/prices/latest/${symbol}`);
-                const duration = performance.now() - start;
-                
-                recordResponse(duration, response.ok);
-                
                 const card = document.getElementById(`card-${symbol}`);
+                let data;
                 
-                if (!response.ok) {
-                    const error = await response.json();
-                    card.querySelector('.price').textContent = 'No data';
-                    card.querySelector('.price').style.color = '#ef4444';
-                    return;
+                if (currentMode === 'test') {
+                    // Test mode - generate fake data
+                    const start = performance.now();
+                    data = generateTestPrice(symbol, EXCHANGES[0]);
+                    const duration = performance.now() - start;
+                    recordResponse(duration, true);
+                } else {
+                    // Live mode - fetch from API
+                    const start = performance.now();
+                    const response = await fetch(`${API_BASE}/api/v1/prices/latest/${symbol}`);
+                    const duration = performance.now() - start;
+                    
+                    recordResponse(duration, response.ok);
+                    
+                    if (!response.ok) {
+                        const error = await response.json();
+                        card.querySelector('.price').textContent = 'No data';
+                        card.querySelector('.price').style.color = '#ef4444';
+                        return;
+                    }
+                    
+                    data = await response.json();
                 }
-                
-                const data = await response.json();
                 
                 // Update main price
                 card.querySelector('.price').textContent = `$${data.price.toFixed(2)}`;
@@ -539,25 +573,26 @@
         async function loadExchangePrices(symbol) {
             for (const exchange of EXCHANGES) {
                 try {
-                    const response = await fetch(`${API_BASE}/api/v1/prices/latest/${exchange}/${symbol}`);
-                    if (response.ok) {
-                        const data = await response.json();
-                        const exchangeElement = document.getElementById(`exchange-${exchange}-${symbol}`);
-                        if (exchangeElement) {
-                            const valueElement = exchangeElement.querySelector('.exchange-value');
-                            if (valueElement) {
-                                valueElement.textContent = `$${data.price.toFixed(2)}`;
-                            }
-                        }
+                    let data;
+                    
+                    if (currentMode === 'test') {
+                        // Test mode - generate fake data for each exchange
+                        data = generateTestPrice(symbol, exchange);
                     } else {
-                        // On error, show error state
-                        const exchangeElement = document.getElementById(`exchange-${exchange}-${symbol}`);
-                        if (exchangeElement) {
-                            const valueElement = exchangeElement.querySelector('.exchange-value');
-                            if (valueElement) {
-                                valueElement.textContent = 'Error';
-                                valueElement.style.color = '#ef4444';
-                            }
+                        // Live mode - fetch from API
+                        const response = await fetch(`${API_BASE}/api/v1/prices/latest/${exchange}/${symbol}`);
+                        if (!response.ok) {
+                            throw new Error('API error');
+                        }
+                        data = await response.json();
+                    }
+                    
+                    const exchangeElement = document.getElementById(`exchange-${exchange}-${symbol}`);
+                    if (exchangeElement) {
+                        const valueElement = exchangeElement.querySelector('.exchange-value');
+                        if (valueElement) {
+                            valueElement.textContent = `$${data.price.toFixed(2)}`;
+                            valueElement.style.color = ''; // Reset color
                         }
                     }
                 } catch (error) {
@@ -596,21 +631,36 @@
 
         // Switch mode
         async function switchMode(mode) {
-            try {
-                const response = await fetch(`${API_BASE}/api/v1/mode/${mode}`, {
-                    method: 'POST'
-                });
+            if (mode === 'test') {
+                // Switch to local test mode (client-side data generation)
+                currentMode = 'test';
+                document.getElementById('apiStatus').classList.remove('offline');
+                document.getElementById('apiStatus').style.background = '#f59e0b'; // Orange for test mode
+                document.getElementById('apiStatusText').textContent = 'Test Mode (Local)';
+                showSuccess('Switched to Test Mode - generating fake data locally');
+                await loadAllPrices();
+            } else if (mode === 'live') {
+                // Switch to live mode (backend API)
+                currentMode = 'live';
+                document.getElementById('apiStatus').style.background = ''; // Reset to default
+                showSuccess('Switched to Live Mode - fetching real data from API');
                 
-                if (response.ok) {
-                    const data = await response.json();
-                    showSuccess(`Switched to ${mode} mode: ${data.status}`);
-                    await loadAllPrices();
-                } else {
-                    const error = await response.json();
-                    showError(`Failed to switch mode: ${error.error}`);
+                // Try to switch backend mode as well
+                try {
+                    const response = await fetch(`${API_BASE}/api/v1/mode/${mode}`, {
+                        method: 'POST'
+                    });
+                    
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log('Backend mode switched:', data);
+                    }
+                } catch (error) {
+                    console.log('Could not switch backend mode:', error);
                 }
-            } catch (error) {
-                showError('Failed to switch mode: ' + error.message);
+                
+                await checkHealth();
+                await loadAllPrices();
             }
         }
 
