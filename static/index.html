@@ -346,7 +346,7 @@
             <h2>Quick Actions</h2>
             <div class="button-group">
                 <button class="btn-primary" onclick="loadAllPrices()">🔄 Refresh All Prices</button>
-                <button class="btn-success" onclick="checkHealth()">❤️ Check Health</button>
+               
                 <button class="btn-primary" onclick="switchMode('live')">📡 Live Mode</button>
                 <button class="btn-primary" onclick="switchMode('test')">🧪 Test Mode</button>
                 <button class="btn-danger" onclick="clearErrors()">🗑️ Clear Errors</button>
@@ -391,7 +391,7 @@
                     <option value="/api/v1/prices/lowest/DOGEUSDT">GET /prices/lowest/DOGEUSDT</option>
                     <option value="/api/v1/prices/average/SOLUSDT">GET /prices/average/SOLUSDT</option>
                 </select>
-                <input type="text" id="customEndpoint" placeholder="Or enter custom endpoint..." style="width: 300px;">
+              
                 <button class="btn-primary" onclick="testEndpoint()">🚀 Test Endpoint</button>
             </div>
             <div class="response-box" id="responseBox">Response will appear here...</div>
